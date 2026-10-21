@@ -222,3 +222,17 @@ it('renders the email grouped by family, warning included', () => {
 	expect(markdown).toContain('## Cómo alternarlas');
 	expect(markdown).not.toMatch(/Substack|LinkedIn|Posts de X/);
 });
+
+/**
+ * The page promises that every note says which part of the article it comes
+ * from, and four of the nine only ever exist in this email. Without the anchor
+ * here, the promise is broken for exactly the notes that go furthest.
+ */
+it('prints each note anchor in the email, escaped', () => {
+	const markdown = toMarkdown([
+		{ id: 'cifra', text: 'Texto', ancla: '36% de los fontaneros' },
+		{ id: 'objecion', text: 'Otro', ancla: '# no es un titular' }
+	], []);
+	expect(markdown).toContain('*Sale de: «36% de los fontaneros»*');
+	expect(markdown).not.toMatch(/^# no es un titular/m);
+});

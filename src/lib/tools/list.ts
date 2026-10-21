@@ -68,7 +68,7 @@ export const tools: Tool[] = [
 		name: 'Distribuye tu artículo',
 		href: '/tool/repurpose',
 		takes: 'un artículo tuyo',
-		blurb: 'Nueve notas de un artículo tuyo: cinco con sus datos y cuatro que van más lejos que él.',
+		blurb: 'Nueve notas de un artículo tuyo, y cada una te dice de qué parte sale. Ninguna se repite.',
 		capturesEmail: true
 	},
 	{

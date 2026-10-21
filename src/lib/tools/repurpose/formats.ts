@@ -204,6 +204,15 @@ export const FAMILY_LABEL: Record<NoteFormat['family'], string> = {
 	'mas-alla': 'Lo que tu artículo abre y no cierra'
 };
 
+/**
+ * The line under every note, on screen and in the email: the material it stands
+ * on. The server already refuses a note whose anchor isn't in the article;
+ * printing the anchor is what lets the reader check that instead of trusting it,
+ * and it is what the tool's pitch promises for all nine. "Sale de", never "cita":
+ * an anchor may be a condensation of the article, not a verbatim line.
+ */
+export const ANCHOR_LABEL = 'Sale de:';
+
 export const FAMILY_NOTE: Record<NoteFormat['family'], string> = {
 	articulo: 'Cada una lleva encima un dato, un nombre o una escena de tu texto.',
 	'mas-alla':

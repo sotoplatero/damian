@@ -1,6 +1,7 @@
 import { escapeMarkdown } from '$lib/tools/markdown';
 import { normalizeQuoteText } from '$lib/tools/quotes';
 import {
+	ANCHOR_LABEL,
 	FAMILY_LABEL,
 	FAMILY_NOTE,
 	findFormat,
@@ -358,7 +359,8 @@ export function toMarkdown(pieces: Piece[], order: string[]): string {
 			blocks.push(`## ${FAMILY_LABEL[family]}`);
 			blocks.push(`*${FAMILY_NOTE[family]}*`);
 		}
-		blocks.push(`### ${format.name}\n\n*${format.bestFor}*\n\n${escapeMarkdown(piece.text)}`);
+		const anchor = piece.ancla ? `\n\n*${ANCHOR_LABEL} «${escapeMarkdown(piece.ancla)}»*` : '';
+		blocks.push(`### ${format.name}\n\n*${format.bestFor}*\n\n${escapeMarkdown(piece.text)}${anchor}`);
 	}
 
 	if (order.length) {

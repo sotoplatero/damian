@@ -3,7 +3,7 @@
 	import InlineForm from '$lib/components/InlineForm.svelte';
 	import ResultCard from '$lib/components/ResultCard.svelte';
 	import GateBox from '$lib/components/GateBox.svelte';
-	import { FAMILY_LABEL, FAMILY_NOTE, formats } from '$lib/tools/repurpose/formats';
+	import { ANCHOR_LABEL, FAMILY_LABEL, FAMILY_NOTE, formats } from '$lib/tools/repurpose/formats';
 	import { postTool, revealResult } from '$lib/tools/client';
 	import { toPlainText, type Piece } from '$lib/tools/repurpose/format';
 
@@ -15,7 +15,8 @@
 		urlFieldLabel: 'La dirección de tu artículo',
 		urlButton: 'Sacar las notas',
 		urlWorking: 'Leyendo tu artículo...',
-		urlHint: 'El enlace de un artículo tuyo ya publicado.',
+		urlHint:
+			'El enlace de un artículo tuyo ya publicado. Si una nota se apoya en algo que tu artículo no dice, o repite a otra, la tiro y la escribo de nuevo.',
 		readLine: 'He leído {site}.',
 		resultTitle: 'Cinco notas sacadas de tu artículo',
 		lowConfidence:
@@ -115,7 +116,7 @@
 
 <PageMeta
 	title="Distribuye tu artículo — Damian Soto"
-	description="Convierte un artículo en nueve notas breves: cinco con sus cifras, nombres y escenas, y cuatro que van a donde el artículo no llegó."
+	description="Nueve notas breves de un artículo, y cada una dice de qué parte del artículo sale: cinco con sus cifras, nombres y escenas, y cuatro que van a donde el artículo no llegó."
 />
 
 {#if !pieces.length}
@@ -123,8 +124,9 @@
 		<article class="prose prose-xl prose-neutral max-w-none">
 			<h1>Distribuye tu <strong>artículo</strong>.</h1>
 			<p>
-				<strong>Pega el enlace.</strong> Saco nueve notas breves: cinco con las cifras, los nombres
-				y las escenas que ya escribiste, y cuatro que van a donde tu artículo no llegó.
+				<strong>Pega el enlace.</strong> Saco nueve notas breves y cada una te dice de qué parte de tu
+				artículo sale: cinco con las cifras, los nombres y las escenas que ya escribiste, y cuatro que
+				van a donde tu artículo no llegó.
 			</p>
 		</article>
 		{#if error}<p class="mt-6 text-sm text-error">{error}</p>{/if}
@@ -173,6 +175,11 @@
 					copiedLabel={t.copiedAction}
 				>
 					<p class="body-text whitespace-pre-wrap">{written.text}</p>
+					{#if written.ancla}
+						<!-- The material this note stands on: the pitch made checkable.
+						     Same line the email prints (`ANCHOR_LABEL`). -->
+						<p class="muted mt-3">{ANCHOR_LABEL} «{written.ancla}»</p>
+					{/if}
 				</ResultCard>
 			{/if}
 		{/each}
