@@ -12,15 +12,10 @@
 		type ExportPub
 	} from '$lib/tools/archive/export';
 	import { zip } from '$lib/tools/archive/zip';
-	import {
-		analyze,
-		ANALYSIS_COPY,
-		fillCopy,
-		habitLines,
-		sectionLine,
-		standoutLine,
-		type Analysis
-	} from '$lib/tools/archive/analysis';
+	import { analyze, type Analysis } from '$lib/tools/archive/analysis';
+	import { EXAMPLE, PITCH } from '$lib/tools/archive/pitch';
+	import ArchiveFindings from '$lib/components/ArchiveFindings.svelte';
+	import ToolPitch from '$lib/components/ToolPitch.svelte';
 
 	/**
 	 * THE LOOP LIVES HERE, and that is the point of the tool's shape.
@@ -281,12 +276,17 @@
 		);
 	}
 
-	/** `12 mar 2025`: a standout's date, short enough to share its line. */
-	function shortDate(iso: string): string {
-		const at = Date.parse(iso);
-		return Number.isFinite(at)
-			? new Date(at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
-			: '';
+	/** The address field, so the pitch's last button can hand the reader back to it. */
+	let urlField = $state<HTMLInputElement | null>(null);
+
+	/**
+	 * The pitch's second ask: back to the one form instead of a copy of it. The
+	 * scroll follows the site's `scroll-behavior`, which is smooth only under
+	 * `prefers-reduced-motion: no-preference`; the focus doesn't scroll again.
+	 */
+	function backToForm() {
+		urlField?.scrollIntoView({ block: 'center' });
+		urlField?.focus({ preventScroll: true });
 	}
 
 	/** **bold** → <strong>, for the one line that needs it. */
@@ -563,46 +563,6 @@
 	}
 </script>
 
-<!-- What worked, on screen as soon as the index is in. The same words and the
-     same order as the section at the top of the markdown (`ANALYSIS_COPY`), so
-     what the visitor reads here is what a model reads in the file. The method
-     line comes before the list on purpose: a ranking without its rule is an
-     opinion pretending to be a number. -->
-{#snippet findingsBlock(found: { analysis: Analysis; origin: string })}
-	{@const { analysis, origin } = found}
-	{@const habits = habitLines(analysis)}
-	<article class="mt-12">
-		<h2 class="box-title">{ANALYSIS_COPY.title}</h2>
-		<p class="muted mt-2">{fillCopy(ANALYSIS_COPY.method, { ranked: analysis.ranked })}</p>
-		{#if analysis.standouts.length}
-			<ol class="mt-5 border-t-[3px] border-ink">
-				{#each analysis.standouts as standout (standout.post.slug)}
-					<li class="border-b border-line py-3">
-						<a
-							class="link-quiet box-text font-bold"
-							href={`${origin}/p/${standout.post.slug}`}
-							target="_blank"
-							rel="noopener">{standout.post.title}</a
-						>
-						<p class="muted mt-1">{shortDate(standout.post.date)} · {standoutLine(standout)}</p>
-					</li>
-				{/each}
-			</ol>
-		{:else}
-			<p class="box-text mt-4">{ANALYSIS_COPY.none}</p>
-		{/if}
-		{#if habits.length}<p class="box-text mt-5">{habits.join(' ')}</p>{/if}
-		{#if analysis.sections.length}
-			<p class="eyebrow mt-6">{ANALYSIS_COPY.sectionsTitle}</p>
-			<ul class="mt-2 space-y-1">
-				{#each analysis.sections as section (section.name)}
-					<li class="muted">{sectionLine(section)}</li>
-				{/each}
-			</ul>
-		{/if}
-	</article>
-{/snippet}
-
 <PageMeta
 	title="Descarga el archivo de cualquier newsletter de Substack — Damian Soto"
 	description="Pega la dirección de una newsletter: te digo qué posts le funcionaron por encima de lo normal y te llevas su archivo entero en markdown."
@@ -637,6 +597,7 @@
 				<input
 					type="text"
 					bind:value={url}
+					bind:this={urlField}
 					placeholder={t.urlPlaceholder}
 					inputmode="url"
 					autocomplete="url"
@@ -699,7 +660,16 @@
 				</p>
 			{/if}
 		</div>
-		{#if working && findings}{@render findingsBlock(findings)}{/if}
+		{#if working && findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
+		<!-- The case for whoever arrived cold, under the form and only before
+		     anything has been asked: once a download starts, its own analysis is
+		     the pitch. The example is my own newsletter run through the same code
+		     (see `EXAMPLE`), drawn by the same component as a real result. -->
+		{#if phase === 'form'}
+			<ToolPitch pitch={PITCH} onagain={backToForm}>
+				{#snippet example()}<ArchiveFindings {...EXAMPLE} heading={false} />{/snippet}
+			</ToolPitch>
+		{/if}
 	{:else if phase === 'atCap'}
 		<!-- Stopped at `BODY_CAP` with posts left. Both answers are reasonable and
 		     only one of them is the visitor's, so it asks instead of deciding. -->
@@ -723,7 +693,7 @@
 			</div>
 			<p class="muted mt-4">{t.capWhy}</p>
 		</article>
-		{#if findings}{@render findingsBlock(findings)}{/if}
+		{#if findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
 	{:else if done}
 		<div class="box border-ink mt-8">
 			<p class="box-title">{t.doneTitle}</p>
@@ -767,7 +737,7 @@
 			{/if}
 		</div>
 
-		{#if findings}{@render findingsBlock(findings)}{/if}
+		{#if findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
 
 		<!-- Lo siguiente que hacer con lo que acaba de bajar. Cervantes lee una
 		     newsletter entera para aprender a escribir como ella, y lo que come es

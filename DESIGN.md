@@ -388,7 +388,9 @@ the same endpoint as the wanted block. **A gem must work, not wink.**
 
 ### Do:
 - **Do** start every non-home page with `.screen-center` → `.prose` h1 (one marked phrase) →
-  one lead → the frame → a muted note.
+  one lead → the frame → a muted note. On a tool page, the pitch goes UNDER that
+  (`ToolPitch`): a real example in a `.box`, then `.section`s of `.contents-list` rows, and
+  one ink button back up to the form. The fold stays the form's.
 - **Do** separate items with hairlines and open a list with a 3px ink rule.
 - **Do** use mango deep for any mango-coloured thing that has to be read on a light ground.
 - **Do** measure a text colour against its real ground, and record the ratio in `app.css`.

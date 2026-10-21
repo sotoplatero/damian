@@ -137,21 +137,3 @@
 		<p class="muted">{NEWSLETTER_NOTE} {SUBSCRIBE_NOTE}</p>
 	</div>
 </section>
-
-<style>
-	/*
-	 * The contents of the file: one line per thing, separated by the same hairline
-	 * the rest of the site uses for an edge. No bullets — a bullet plus a rule is
-	 * two marks doing one job — and no cards.
-	 */
-	.contents-list {
-		margin-top: 1.25rem;
-		border-top: 1px solid var(--color-line);
-	}
-	/* The size and colour come from `.body-text` and `text-soft` in the markup —
-	   a raw `font-size` here would be a third type size nobody voted for. */
-	.contents-list li {
-		padding: 0.85rem 0;
-		border-bottom: 1px solid var(--color-line);
-	}
-</style>

@@ -33,7 +33,7 @@ whole trap — see Language below.
 
 Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`,
 `src/lib/tools/actionable/*`, `src/lib/resources/*`, `src/lib/publication.ts`, `src/lib/gap.ts`, the `_preloads` parser and the archive walk with `fetch` mocked.
-**205 tests in 18 files** as of 21 October 2026 (the archive analysis joined; the postcard's and `7-frameworks`' tests left); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
+**208 tests in 19 files** as of 21 October 2026 (the archive analysis and its pitch joined; the postcard's and `7-frameworks`' tests left); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
 
 **`pnpm eval:actionable` is not a test and must never become one.** It judges twenty
 real pages with a real model over the real internet: it costs money and minutes.
@@ -885,7 +885,29 @@ centres a tool in the height left under the header.
 class="screen-center">` wrapping an `<article class="prose prose-xl prose-neutral
 max-w-none">` with a real `<h1>` (that is what picks up the display size and the mango marker
 on its `<mark>`), **one** lead sentence, then the form, then a `.muted` note under it. If a
-second paragraph feels necessary, it is usually the note under the field.
+second paragraph feels necessary ABOVE the form, it is usually the note under the field.
+
+**Below the form, a tool page is a sales page (Damian, 21 October 2026).** Visitors land on
+a tool from a shared link without ever seeing the home, and a headline plus a field asked
+them for an address on a page that had shown them nothing. So the page ASKS TWICE, like the
+home: the header and form above stay exactly as above, for whoever arrives convinced; under
+them `ToolPitch.svelte` makes the case for whoever arrives cold, and its last button sends
+them back up to the same form (not a second copy: the form holds the tool's state). It shows
+only before anything has been asked — once there is a result, the result is the pitch.
+
+- The data is a `ToolPitch` (`src/lib/tools/pitch.ts`), one per tool beside its code; the
+  order is fixed: **a real example first**, then what you take, how it decides (and what it
+  refuses), who it is NOT for, the practical questions, the issue where it was built.
+- **The example is a real run on Damian's own material**, drawn by the same component as a
+  visitor's real result. Archive's is Objeto Brillante's index as of 21 October 2026,
+  analysed by the same function at render (`src/lib/tools/archive/pitch.ts`), so it cannot
+  drift from what the tool does. Never somebody else's writing republished here.
+- **It sells the result and the judgement, never the tool as a product**, and it has no
+  slot for testimonials, ratings or user counts: none exist and none may be made up.
+- `issue` is optional on purpose: a tool with no issue of its own goes without the block
+  rather than linking to one that is merely nearby. Archive's is unset until Damian says
+  which issue tells its making.
+- **Piloted on `/tool/archive`.** The other tools still end at the note under the form.
 
 **Cascade traps, still true:**
 

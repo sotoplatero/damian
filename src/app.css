@@ -136,6 +136,25 @@
 		color: var(--color-ink);
 	}
 
+	/*
+	 * A list of things said one line each, separated by the hairline the rest of
+	 * the site uses for an edge. No bullets — a bullet plus a rule is two marks
+	 * doing one job — and no cards. Shared by the resource pages (what is in the
+	 * file) and the tool pitch (what you take, how it decides, the questions);
+	 * it lived scoped in the resource page until it had a second user. A `<dl>`
+	 * row is a `<div>` around its `<dt>`/`<dd>`, hence the two child selectors.
+	 * Size and colour come from `.body-text`/`text-soft` in the markup.
+	 */
+	.contents-list {
+		margin-top: 1.25rem;
+		border-top: 1px solid var(--color-line);
+	}
+	.contents-list > li,
+	.contents-list > div {
+		padding: 0.85rem 0;
+		border-bottom: 1px solid var(--color-line);
+	}
+
 	.section-intro {
 		@apply mt-2 text-lg leading-relaxed text-soft;
 	}
