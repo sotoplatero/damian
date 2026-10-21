@@ -33,7 +33,7 @@ whole trap — see Language below.
 
 Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`,
 `src/lib/tools/actionable/*`, `src/lib/resources/*`, `src/lib/publication.ts`, `src/lib/gap.ts`, the `_preloads` parser and the archive walk with `fetch` mocked.
-**208 tests in 19 files** as of 21 October 2026 (the archive analysis and its pitch joined; the postcard's and `7-frameworks`' tests left); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
+**209 tests in 19 files** as of 21 October 2026 (the archive analysis and its pitch joined; the postcard's and `7-frameworks`' tests left); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
 
 **`pnpm eval:actionable` is not a test and must never become one.** It judges twenty
 real pages with a real model over the real internet: it costs money and minutes.
@@ -887,17 +887,32 @@ max-w-none">` with a real `<h1>` (that is what picks up the display size and the
 on its `<mark>`), **one** lead sentence, then the form, then a `.muted` note under it. If a
 second paragraph feels necessary ABOVE the form, it is usually the note under the field.
 
-**Below the form, a tool page is a sales page (Damian, 21 October 2026).** Visitors land on
-a tool from a shared link without ever seeing the home, and a headline plus a field asked
-them for an address on a page that had shown them nothing. So the page ASKS TWICE, like the
-home: the header and form above stay exactly as above, for whoever arrives convinced; under
-them `ToolPitch.svelte` makes the case for whoever arrives cold, and its last button sends
-them back up to the same form (not a second copy: the form holds the tool's state). It shows
-only before anything has been asked — once there is a result, the result is the pitch.
+**A tool that sells itself is a POSTER, like the home (Damian, 21 October 2026).** Visitors
+land on a tool from a shared link without ever seeing the home, and a headline plus a field
+asked them for an address on a page that had shown them nothing. So the page ASKS TWICE,
+like the home, and it is SET like the home — the first pilot sat in the 46rem column with
+grey boxes and small headings, and Damian rejected it as «no sigue el mismo diseño que la
+landing». The shape:
 
+- **Opt in with `export const load = () => ({ poster: true })` in the tool's `+page.ts`.**
+  The root layout then drops `.page-column` (`fullBleed`) and `tool/+layout.svelte` drops
+  `ToolShell`, whose vertical centring would float a short state in the middle of paper.
+- **The mango hero holds the tool**: `.poster-hero` with `.poster-title.tool-title` (a size
+  under the home's, capped at the 6rem display ceiling), the lead, the frame and
+  `.poster-note`. No marked phrase there: a mango bar on a mango field is invisible. The
+  tool WORKS in the hero too — progress (`.hero-status`, `.hero-stop`, `.hero-error`, all ink
+  on mango, never grey) and the cap/done `.box`es take the form's place on the field.
+- **Under it, `ToolPitch.svelte` runs home bands**: `.band-title` with a `.marker` phrase
+  (`MarkedTitle.svelte`), `.facts` rows (the door's grid, unlinked), the method as the
+  letter band, the questions as rows. It shows only before anything has been asked — once
+  there is a result, the result is the pitch, in its own band.
+- **The ink close asks again with a REAL second form** (`.poster-close`, the home's `#alta`),
+  drawn by the same snippet and bound to the same state: one state, two doors. Submitting
+  from the close scrolls to the top, where the work shows.
 - The data is a `ToolPitch` (`src/lib/tools/pitch.ts`), one per tool beside its code; the
   order is fixed: **a real example first**, then what you take, how it decides (and what it
-  refuses), who it is NOT for, the practical questions, the issue where it was built.
+  refuses), the practical questions, the close. Every band headline carries a `mark` that
+  must be a fragment of it (pinned by `pitch.test.ts`).
 - **The example is a real run on Damian's own material**, drawn by the same component as a
   visitor's real result. Archive's is Objeto Brillante's index as of 21 October 2026,
   analysed by the same function at render (`src/lib/tools/archive/pitch.ts`), so it cannot

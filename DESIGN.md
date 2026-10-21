@@ -279,7 +279,8 @@ unlayered block.
   The hero and the close are centred. Everything else is aligned left on the grid.
 - **Every other page: `.page-column`**, max 46rem, padding
   `clamp(2.5rem,7vw,5rem) 1.25rem clamp(3rem,8vw,5rem)`. The tool is centred vertically in the
-  height left over (`margin-block: auto`).
+  height left over (`margin-block: auto`). **Except a tool that sells itself**
+  (`poster: true` in its `+page.ts`): it runs edge to edge like the home — see the Do's.
 - **The home carries only three fields:** the hero signup, the wanted block and the close
   signup. Each tool's field lives on its own page, so a home row is a door.
 - **Breakpoints:** 900px folds the poster grid to one column and hides every nav link except
@@ -388,9 +389,12 @@ the same endpoint as the wanted block. **A gem must work, not wink.**
 
 ### Do:
 - **Do** start every non-home page with `.screen-center` → `.prose` h1 (one marked phrase) →
-  one lead → the frame → a muted note. On a tool page, the pitch goes UNDER that
-  (`ToolPitch`): a real example in a `.box`, then `.section`s of `.contents-list` rows, and
-  one ink button back up to the form. The fold stays the form's.
+  one lead → the frame → a muted note.
+- **Do** set a tool page that sells itself as a POSTER, not a column (`poster: true` from
+  its `+page.ts`; `/tool/archive` first): the mango hero holds its form (`.tool-title`, no
+  marked phrase on mango), the pitch runs as home bands under it (`ToolPitch`: band titles
+  with a `.marker` phrase, `.facts` rows, the method as the letter band), and an ink close
+  asks again with a real second form. The fold stays the form's.
 - **Do** separate items with hairlines and open a list with a 3px ink rule.
 - **Do** use mango deep for any mango-coloured thing that has to be read on a light ground.
 - **Do** measure a text colour against its real ground, and record the ratio in `app.css`.

@@ -1,35 +1,36 @@
 <script lang="ts">
+	import Arrow from '$lib/components/Arrow.svelte';
 	import {
 		ANALYSIS_COPY,
 		fillCopy,
+		formatLift,
 		habitLines,
 		sectionLine,
-		standoutLine,
 		type Analysis
 	} from '$lib/tools/archive/analysis';
 
 	/**
-	 * «Lo que mejor le funcionó», drawn. One component for the two places it
-	 * appears — a visitor's real result on `/tool/archive`, and the example in the
-	 * pitch under the form — so the example can never look different from what
-	 * the tool actually hands over.
+	 * «Lo que mejor le funcionó», drawn as the home draws its tools: rows on
+	 * hairlines under a 3px ink rule, each row the whole click target. One
+	 * component for the two places it appears — a visitor's real result and the
+	 * example in the pitch — so the example can never look different from what the
+	 * tool actually hands over.
 	 *
-	 * Same words and order as the section at the top of the markdown
-	 * (`ANALYSIS_COPY`). The method line comes before the list on purpose: a
-	 * ranking without its rule is an opinion pretending to be a number.
+	 * THE LIFT IS THE ROW'S FIGURE, set at title size on the mango marker: it is
+	 * the one number this analysis exists to produce, and it is what makes a
+	 * 20-like newsletter and a 2,000-like one comparable. The raw interactions sit
+	 * under the title as a label, because they mean nothing without the lift.
 	 *
-	 * `heading` is false inside the pitch, where the section above already
-	 * carries a title and a second one would stack two headings.
+	 * The method line goes ABOVE the rows: a ranking without its rule is an
+	 * opinion pretending to be a number. The band head (title and intro) belongs
+	 * to the page, which knows whether this is a result or an example.
 	 */
-	let {
-		analysis,
-		origin,
-		heading = true
-	}: { analysis: Analysis; origin: string; heading?: boolean } = $props();
+	let { analysis, origin }: { analysis: Analysis; origin: string } = $props();
 
 	const habits = $derived(habitLines(analysis));
+	const number = (n: number) => Math.round(n).toLocaleString('es-ES');
 
-	/** `12 mar 2025`: a standout's date, short enough to share its line. */
+	/** `26 jun 2026`. */
 	function shortDate(iso: string): string {
 		const at = Date.parse(iso);
 		return Number.isFinite(at)
@@ -38,33 +39,46 @@
 	}
 </script>
 
-<div>
-	{#if heading}<h2 class="box-title">{ANALYSIS_COPY.title}</h2>{/if}
-	<p class="muted mt-2">{fillCopy(ANALYSIS_COPY.method, { ranked: analysis.ranked })}</p>
-	{#if analysis.standouts.length}
-		<ol class="mt-5 border-t-[3px] border-ink">
-			{#each analysis.standouts as standout (standout.post.slug)}
-				<li class="border-b border-line py-3">
-					<a
-						class="link-quiet box-text font-bold"
-						href={`${origin}/p/${standout.post.slug}`}
-						target="_blank"
-						rel="noopener">{standout.post.title}</a
-					>
-					<p class="muted mt-1">{shortDate(standout.post.date)} · {standoutLine(standout)}</p>
-				</li>
-			{/each}
-		</ol>
-	{:else}
-		<p class="box-text mt-4">{ANALYSIS_COPY.none}</p>
-	{/if}
-	{#if habits.length}<p class="box-text mt-5">{habits.join(' ')}</p>{/if}
-	{#if analysis.sections.length}
-		<p class="eyebrow mt-6">{ANALYSIS_COPY.sectionsTitle}</p>
-		<ul class="mt-2 space-y-1">
-			{#each analysis.sections as section (section.name)}
-				<li class="muted">{sectionLine(section)}</li>
-			{/each}
-		</ul>
-	{/if}
-</div>
+<p class="findings-method">{fillCopy(ANALYSIS_COPY.method, { ranked: analysis.ranked })}</p>
+
+{#if analysis.standouts.length}
+	<ol class="standouts">
+		{#each analysis.standouts as standout (standout.post.slug)}
+			<li>
+				<a
+					class="standout"
+					href={`${origin}/p/${standout.post.slug}`}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					<span class="standout-lift">
+						<span class="marker">{formatLift(standout.lift)}</span>
+						<span class="standout-lift-note label">sobre lo normal</span>
+					</span>
+					<span class="standout-body">
+						<span class="standout-name">{standout.post.title}</span>
+						<span class="standout-meta label">
+							{shortDate(standout.post.date)} · {number(standout.interactions)} interacciones
+						</span>
+					</span>
+					<Arrow class="standout-go" />
+				</a>
+			</li>
+		{/each}
+	</ol>
+{:else}
+	<p class="standouts-none">{ANALYSIS_COPY.none}</p>
+{/if}
+
+{#if habits.length || analysis.sections.length}
+	<div class="findings-habits">
+		{#if habits.length}<p>{habits.join(' ')}</p>{/if}
+		{#if analysis.sections.length}
+			<ul>
+				{#each analysis.sections as section (section.name)}
+					<li>{sectionLine(section)}</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+{/if}

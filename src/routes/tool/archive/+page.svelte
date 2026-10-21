@@ -12,7 +12,9 @@
 		type ExportPub
 	} from '$lib/tools/archive/export';
 	import { zip } from '$lib/tools/archive/zip';
-	import { analyze, type Analysis } from '$lib/tools/archive/analysis';
+	import { analyze, ANALYSIS_COPY, type Analysis } from '$lib/tools/archive/analysis';
+	import Arrow from '$lib/components/Arrow.svelte';
+	import MarkedTitle from '$lib/components/MarkedTitle.svelte';
 	import { EXAMPLE, PITCH } from '$lib/tools/archive/pitch';
 	import ArchiveFindings from '$lib/components/ArchiveFindings.svelte';
 	import ToolPitch from '$lib/components/ToolPitch.svelte';
@@ -90,7 +92,9 @@
 		mailTooBig:
 			'Por correo no cabe (el zip pasa de cuatro megas), así que esta descarga es la única copia. Guárdala.',
 		mailFailed: 'El correo no ha salido, pero el zip lo tienes aquí. Es la copia que cuenta.',
-		cervantesTitle: 'Y ahora que tienes el texto',
+		cervantesTitle: 'Y ahora que tienes el texto.',
+		/* The intro beside the visitor's own analysis band. */
+		findingsIntro: '{name}, con las cifras que enseña hoy.',
 		cervantesBody:
 			'Cervantes es una carpeta que lee una newsletter entera para aprender cómo escribe y luego redacta contigo. Este markdown es justo lo que se come.',
 		cervantesLink: 'Descargar Cervantes',
@@ -237,7 +241,7 @@
 	 * on screen BEFORE the bodies arrive: the download takes minutes, and this is
 	 * the part of the result that doesn't have to wait for them.
 	 */
-	let findings = $state<{ analysis: Analysis; origin: string } | null>(null);
+	let findings = $state<{ analysis: Analysis; origin: string; name: string } | null>(null);
 
 	/**
 	 * The loop's own state, deliberately NOT reactive: it is read by `pump` and
@@ -274,19 +278,6 @@
 			(text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
 			template
 		);
-	}
-
-	/** The address field, so the pitch's last button can hand the reader back to it. */
-	let urlField = $state<HTMLInputElement | null>(null);
-
-	/**
-	 * The pitch's second ask: back to the one form instead of a copy of it. The
-	 * scroll follows the site's `scroll-behavior`, which is smooth only under
-	 * `prefers-reduced-motion: no-preference`; the focus doesn't scroll again.
-	 */
-	function backToForm() {
-		urlField?.scrollIntoView({ block: 'center' });
-		urlField?.focus({ preventScroll: true });
 	}
 
 	/** **bold** → <strong>, for the one line that needs it. */
@@ -340,7 +331,9 @@
 		}
 
 		const analysis = analyze(session.posts, session.pub.createdAt, new Date(), session.fromFeed);
-		findings = analysis ? { analysis, origin: session.pub.origin } : null;
+		findings = analysis
+			? { analysis, origin: session.pub.origin, name: session.pub.name }
+			: null;
 
 		const candidates = bodyCandidates(session.posts);
 		asked = candidates.length;
@@ -537,7 +530,12 @@
 
 	function handle(event: SubmitEvent) {
 		event.preventDefault();
+		// Sent from the ink close at the foot of the page, the work shows in the hero
+		// at the top (the count in its button, the analysis under it): take the
+		// reader there, or they press a button and watch the page empty out.
+		const fromClose = (event.currentTarget as HTMLElement).closest('.poster-close');
 		run();
+		if (fromClose) window.scrollTo({ top: 0 });
 	}
 
 	function restart() {
@@ -568,76 +566,85 @@
 	description="Pega la dirección de una newsletter: te digo qué posts le funcionaron por encima de lo normal y te llevas su archivo entero en markdown."
 />
 
-<section class="screen-center">
-	<!-- BAJAR NO ES OTRA PANTALLA: es el mismo formulario con el botón girando.
-	     Hubo una caja aparte con barra de progreso y se fue — la barra solo se movía
-	     cuando volvía una tanda, así que pasaba diecisiete segundos quieta y parecía
-	     colgada. Un spinner no promete nada que no pueda cumplir. Lo que se sustituye
-	     de verdad son los dos estados en que ya no hay nada que pedir: el tope y el
-	     final. -->
-	{#if showForm}
-		<article class="prose prose-xl prose-neutral max-w-none">
-			<h1>Descarga el archivo de <mark>una newsletter de Substack</mark>.</h1>
-			<p>
-				Qué le funcionó de verdad, el índice de todo lo que ha publicado y sus posts en markdown,
-				en un zip.
+<!-- THE FORM, drawn twice — in the mango hero and in the ink close, the home's
+     two asks. Both bind the same `url` and `email` and submit to the same `run`,
+     so there is one state and two doors to it. One ink frame for both fields and
+     the button, the same frame as every form on the site; the labels stay real
+     <label>s, visually hidden: the headline and the note already say what each
+     field wants. -->
+{#snippet archiveForm()}
+	<form onsubmit={handle} class="frame frame-stack">
+		<label class="contents">
+			<span class="sr-only">{t.urlLabel}</span>
+			<input
+				type="text"
+				bind:value={url}
+				placeholder={t.urlPlaceholder}
+				inputmode="url"
+				autocomplete="url"
+				required
+				disabled={working}
+				class="frame-field"
+			/>
+		</label>
+		<label class="contents">
+			<span class="sr-only">{t.emailLabel}</span>
+			<input
+				type="email"
+				bind:value={email}
+				placeholder={t.emailPlaceholder}
+				inputmode="email"
+				autocomplete="email"
+				required
+				disabled={working}
+				class="frame-field"
+			/>
+		</label>
+		<!-- El botón ES el progreso: girando mientras trabaja y diciendo por dónde
+		     va. `aria-live` en el texto porque un botón deshabilitado que cambia de
+		     etiqueta no se anuncia solo. -->
+		<!-- `working`, not `working || !ready`: this landed greyed out, the one
+		     action on the page reading as broken before anybody touched it, and a
+		     disabled button is the one control that cannot say why. Both fields
+		     are `required`, so the browser blocks an empty submit itself and names
+		     the field it wants. `start()` still returns early on `!ready`. -->
+		<button type="submit" disabled={working} class="frame-button is-subscribe">
+			{#if working}
+				<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+			{/if}
+			<span aria-live="polite">{buttonLabel}</span>
+		</button>
+	</form>
+{/snippet}
+
+<!--
+	THE FIRST VIEWPORT is the home's: the mango field, the headline at poster size,
+	and the ask. It is also where the tool WORKS — the form stays with its fields
+	disabled and the count inside the button, and the two states with nothing left
+	to ask for (the cap, the end) take the form's place on the same field.
+
+	BAJAR NO ES OTRA PANTALLA: es el mismo formulario con el botón girando. Hubo una
+	caja aparte con barra de progreso y se fue — la barra solo se movía cuando volvía
+	una tanda, así que pasaba diecisiete segundos quieta y parecía colgada.
+-->
+<section class="poster-hero" aria-labelledby="archive-title">
+	<div class="wide">
+		<h1 id="archive-title" class="poster-title tool-title">
+			Descarga el archivo de una newsletter de Substack.
+		</h1>
+		{#if showForm}
+			<p class="poster-lead">
+				Qué le funcionó de verdad, el índice de todo lo que ha publicado y sus posts en markdown, en
+				un zip.
 			</p>
-		</article>
-	{/if}
+		{/if}
 
-	{#if error}<p class="mt-6 text-sm text-error">{error}</p>{/if}
+		{#if error}<p class="hero-error" role="alert">{error}</p>{/if}
 
-	{#if showForm}
-		<!-- One ink frame for both fields and the button, the same frame as every
-		     form on the site. The labels stay real <label>s, visually hidden: the
-		     headline and the note already say what each field wants. -->
-		<form onsubmit={handle} class="frame frame-stack mt-8">
-			<label class="contents">
-				<span class="sr-only">{t.urlLabel}</span>
-				<input
-					type="text"
-					bind:value={url}
-					bind:this={urlField}
-					placeholder={t.urlPlaceholder}
-					inputmode="url"
-					autocomplete="url"
-					required
-					disabled={working}
-					class="frame-field"
-				/>
-			</label>
-			<label class="contents">
-				<span class="sr-only">{t.emailLabel}</span>
-				<input
-					type="email"
-					bind:value={email}
-					placeholder={t.emailPlaceholder}
-					inputmode="email"
-					autocomplete="email"
-					required
-					disabled={working}
-					class="frame-field"
-				/>
-			</label>
-			<!-- El botón ES el progreso: girando mientras trabaja y diciendo por dónde
-			     va. `aria-live` en el texto porque un botón deshabilitado que cambia de
-			     etiqueta no se anuncia solo. -->
-			<!-- `working`, not `working || !ready`: this landed greyed out, the one
-			     action on the page reading as broken before anybody touched it, and a
-			     disabled button is the one control that cannot say why. Both fields
-			     are `required`, so the browser blocks an empty submit itself and names
-			     the field it wants. `start()` still returns early on `!ready`. -->
-			<button type="submit" disabled={working} class="frame-button is-subscribe">
-				{#if working}
-					<span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
-				{/if}
-				<span aria-live="polite">{buttonLabel}</span>
-			</button>
-		</form>
-
-		<div class="mt-6 space-y-2">
+		{#if showForm}
+			{@render archiveForm()}
 			{#if phase === 'reading' || phase === 'paused'}
-				<p class="box-text">
+				<p class="hero-status" aria-live="polite">
 					{#if stopAsked}
 						{t.stopping}
 					{:else if phase === 'paused' && countdown > 0}
@@ -651,106 +658,137 @@
 					{/if}
 				</p>
 			{/if}
-			<p class="muted">{@html working ? bold(t.progressNote) : t.priceNote}</p>
+			<p class="poster-note">{@html working ? bold(t.progressNote) : t.priceNote}</p>
 			{#if (phase === 'reading' || phase === 'paused') && !stopAsked}
-				<p>
-					<button type="button" class="link-quiet" onclick={() => (stopAsked = true)}>
-						{t.stop}
+				<button type="button" class="hero-stop" onclick={() => (stopAsked = true)}>
+					{t.stop}
+				</button>
+			{/if}
+		{:else if phase === 'atCap'}
+			<!-- Stopped at `BODY_CAP` with posts left. Both answers are reasonable and
+			     only one of them is the visitor's, so it asks instead of deciding. -->
+			<article class="box border-ink">
+				<p class="box-title">{fill(t.capTitle, { done: fetched })}</p>
+				<p class="body-text mt-2">
+					{fill(t.capBody, {
+						range: capRange,
+						total: asked,
+						rest: missing,
+						minutes: minutesPhrase(missing)
+					})}
+				</p>
+				<div class="mt-5 flex flex-wrap gap-3">
+					<button type="button" class="btn btn-primary btn-lg" onclick={() => finish('cap')}>
+						{fill(t.capDownload, { done: fetched })}
 					</button>
-				</p>
-			{/if}
-		</div>
-		{#if working && findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
-		<!-- The case for whoever arrived cold, under the form and only before
-		     anything has been asked: once a download starts, its own analysis is
-		     the pitch. The example is my own newsletter run through the same code
-		     (see `EXAMPLE`), drawn by the same component as a real result. -->
-		{#if phase === 'form'}
-			<ToolPitch pitch={PITCH} onagain={backToForm}>
-				{#snippet example()}<ArchiveFindings {...EXAMPLE} heading={false} />{/snippet}
-			</ToolPitch>
-		{/if}
-	{:else if phase === 'atCap'}
-		<!-- Stopped at `BODY_CAP` with posts left. Both answers are reasonable and
-		     only one of them is the visitor's, so it asks instead of deciding. -->
-		<article class="box border-ink mt-8">
-			<p class="box-title">{fill(t.capTitle, { done: fetched })}</p>
-			<p class="box-text mt-2">
-				{fill(t.capBody, {
-					range: capRange,
-					total: asked,
-					rest: missing,
-					minutes: minutesPhrase(missing)
-				})}
-			</p>
-			<div class="mt-5 flex flex-wrap gap-3">
-				<button type="button" class="btn btn-primary btn-lg" onclick={() => finish('cap')}>
-					{fill(t.capDownload, { done: fetched })}
-				</button>
-				<button type="button" class="btn btn-lg" onclick={continueAll}>
-					{fill(t.capContinue, { rest: missing })}
-				</button>
-			</div>
-			<p class="muted mt-4">{t.capWhy}</p>
-		</article>
-		{#if findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
-	{:else if done}
-		<div class="box border-ink mt-8">
-			<p class="box-title">{t.doneTitle}</p>
-			<p class="box-text mt-2">
-				{done.bodies === done.asked
-					? fill(t.doneBody, { file: done.file, posts: done.posts, bodies: done.bodies })
-					: fill(t.donePartial, {
-							file: done.file,
-							bodies: done.bodies,
-							asked: done.asked,
-							posts: done.posts
-						})}
-			</p>
-			<!-- El zip vive solo en esta pestaña, y el click automático de `finish` puede
-			     haberse perdido (ver `saveHref`). Este botón es la misma descarga con un
-			     gesto de verdad detrás. -->
-			{#if saveHref}
-				<p class="mt-5">
-					<a class="btn btn-primary btn-lg" href={saveHref} download={done.file}>{t.doneSave}</a>
-				</p>
-			{/if}
-			<p class="muted mt-3">{t.doneNoAsk}</p>
-			{#if mail}
-				<p class="muted mt-2">
-					{#if mail === 'sending'}{t.mailSending}
-					{:else if mail === 'sent'}{t.mailSent}
-					{:else if mail === 'too_big'}{t.mailTooBig}
-					{:else}{t.mailFailed}{/if}
-				</p>
-			{/if}
-
-			{#if done.notes.length}
-				<div class="mt-5 border-t border-line pt-4">
-					<p class="eyebrow">{t.doneNotes}</p>
-					<ul class="mt-2 space-y-2">
-						{#each done.notes as code (code)}
-							<li class="muted">{NOTE_COPY[code]({ missing: done.asked - done.bodies })}</li>
-						{/each}
-					</ul>
+					<button type="button" class="btn btn-lg" onclick={continueAll}>
+						{fill(t.capContinue, { rest: missing })}
+					</button>
 				</div>
-			{/if}
-		</div>
+				<p class="muted mt-4">{t.capWhy}</p>
+			</article>
+		{:else if done}
+			<div class="box border-ink">
+				<p class="box-title">{t.doneTitle}</p>
+				<p class="body-text mt-2">
+					{done.bodies === done.asked
+						? fill(t.doneBody, { file: done.file, posts: done.posts, bodies: done.bodies })
+						: fill(t.donePartial, {
+								file: done.file,
+								bodies: done.bodies,
+								asked: done.asked,
+								posts: done.posts
+							})}
+				</p>
+				<!-- El zip vive solo en esta pestaña, y el click automático de `finish` puede
+				     haberse perdido (ver `saveHref`). Este botón es la misma descarga con un
+				     gesto de verdad detrás. -->
+				{#if saveHref}
+					<p class="mt-5">
+						<a class="btn btn-primary btn-lg" href={saveHref} download={done.file}>{t.doneSave}</a>
+					</p>
+				{/if}
+				<p class="muted mt-3">{t.doneNoAsk}</p>
+				{#if mail}
+					<p class="muted mt-2">
+						{#if mail === 'sending'}{t.mailSending}
+						{:else if mail === 'sent'}{t.mailSent}
+						{:else if mail === 'too_big'}{t.mailTooBig}
+						{:else}{t.mailFailed}{/if}
+					</p>
+				{/if}
 
-		{#if findings}<div class="mt-12"><ArchiveFindings {...findings} /></div>{/if}
-
-		<!-- Lo siguiente que hacer con lo que acaba de bajar. Cervantes lee una
-		     newsletter entera para aprender a escribir como ella, y lo que come es
-		     exactamente esto: posts en markdown. -->
-		<article class="box mt-6">
-			<p class="eyebrow">{t.cervantesTitle}</p>
-			<p class="box-text mt-2">{t.cervantesBody}</p>
-			<p class="mt-4"><a class="link" href="/recursos/cervantes">{t.cervantesLink} →</a></p>
-		</article>
-
-		<div class="mt-6 space-y-2">
-			<button type="button" class="link-quiet" onclick={restart}>← {t.restart}</button>
-			<p class="muted">{t.ownership}</p>
-		</div>
-	{/if}
+				{#if done.notes.length}
+					<div class="mt-5 border-t border-line pt-4">
+						<p class="box-title">{t.doneNotes}</p>
+						<ul class="mt-2 space-y-2">
+							{#each done.notes as code (code)}
+								<li class="muted">{NOTE_COPY[code]({ missing: done.asked - done.bodies })}</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
+		{/if}
+	</div>
 </section>
+
+<!-- The visitor's own analysis, as soon as the index is in: a band like the
+     home's, drawn by the same component as the example below the form. -->
+{#if findings && phase !== 'form'}
+	<section class="band" aria-labelledby="findings-title">
+		<div class="wide">
+			<div class="grid-12 band-head">
+				<MarkedTitle
+					id="findings-title"
+					class="band-title"
+					marked={{ title: `${ANALYSIS_COPY.title}.`, mark: 'funcionó' }}
+				/>
+				<p class="band-intro">{fill(t.findingsIntro, { name: findings.name })}</p>
+			</div>
+			<ArchiveFindings analysis={findings.analysis} origin={findings.origin} />
+		</div>
+	</section>
+{/if}
+
+<!-- Lo siguiente que hacer con lo que acaba de bajar. Cervantes lee una newsletter
+     entera para aprender a escribir como ella, y lo que come es exactamente esto:
+     posts en markdown. -->
+{#if done}
+	<section class="band band-sheet" aria-labelledby="next-title">
+		<div class="wide">
+			<div class="grid-12 band-head">
+				<MarkedTitle
+					id="next-title"
+					class="band-title"
+					marked={{ title: t.cervantesTitle, mark: 'el texto' }}
+				/>
+				<div class="band-intro">
+					<p>{t.cervantesBody}</p>
+					<a class="issues-all" href="/recursos/cervantes">{t.cervantesLink} <Arrow /></a>
+				</div>
+			</div>
+			<p class="muted">{t.ownership}</p>
+			<button type="button" class="link-quiet mt-3" onclick={restart}>{t.restart}</button>
+		</div>
+	</section>
+{/if}
+
+<!-- The case for whoever arrived cold, under the hero and only before anything has
+     been asked: once a download starts, its own analysis is the pitch. The example
+     is my own newsletter run through the same code (see `EXAMPLE`). Then the ink
+     close asks again, with the same form. -->
+{#if phase === 'form'}
+	<ToolPitch pitch={PITCH}>
+		{#snippet example()}<ArchiveFindings analysis={EXAMPLE.analysis} origin={EXAMPLE.origin} />{/snippet}
+	</ToolPitch>
+
+	<section class="poster-close on-ink" aria-labelledby="archive-close">
+		<div class="wide">
+			<MarkedTitle id="archive-close" marked={PITCH.close} />
+			<p>{PITCH.close.text}</p>
+			{@render archiveForm()}
+			<p class="poster-note">{t.priceNote}</p>
+		</div>
+	</section>
+{/if}

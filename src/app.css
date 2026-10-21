@@ -1048,6 +1048,212 @@ html {
 	color: #a29e94;
 }
 
+/* ─── A tool page set as a poster (`poster: true` from its load). ───
+ *
+ * The home's language carried onto a tool: the mango hero holds the tool's own
+ * form, the case for it runs in full-bleed bands under it (`ToolPitch`), and an
+ * ink close asks again. Everything here reuses the home's measures — the grid,
+ * `.band-title`, the 3px rule over hairline rows, the letter layout — and only
+ * adds what a tool needs that the home doesn't have: rows that aren't links, and
+ * the ranked rows of a result.
+ */
+
+/*
+ * THE MARKER, as a class: one phrase on the mango bar (the Marked Phrase Rule),
+ * the same bar as the letter quote's span. On ink the bar would sit under paper
+ * type and smudge it, so there it turns into mango TEXT, as the close's span
+ * does (11.28:1 on ink).
+ */
+.marker {
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	padding-inline: 0.04em;
+	background-image: linear-gradient(var(--color-signal), var(--color-signal));
+	background-repeat: no-repeat;
+	background-size: 100% 0.42em;
+	background-position: 0 72%;
+}
+.on-ink .marker {
+	padding-inline: 0;
+	background: none;
+	color: var(--color-signal);
+}
+
+/* A tool's headline on the mango field: the home hero's type, a size down,
+   because a tool's name runs longer than the home's four lines and the field
+   has to stay on the first screen. 6rem is the display ceiling. */
+.tool-title {
+	max-width: 15ch;
+	font-size: clamp(2.6rem, 7vw, 6rem);
+}
+/* What the tool says while it works, on mango: ink, never grey on a colour. */
+.hero-status {
+	margin-top: 1.4rem;
+	font-size: 1.125rem;
+	font-weight: 700;
+}
+.hero-stop {
+	margin-top: 0.5rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+/* An error on mango is an ink slip with paper type: the theme's red on mango
+   is neither readable nor on-brand, and an error must be both. */
+.hero-error {
+	margin-top: 1.4rem;
+	padding: 0.65rem 0.95rem;
+	max-width: 36rem;
+	background: var(--color-ink);
+	color: var(--color-paper);
+	font-weight: 700;
+	text-align: left;
+}
+/* A result box on the field (the cap, the end): left-aligned in a centred hero. */
+.poster-hero .box {
+	margin-top: clamp(1.75rem, 3.5vw, 2.5rem);
+	width: min(100%, 40rem);
+	text-align: left;
+}
+
+/* A row that says something and links nowhere: the door's grid, no hover. */
+.facts {
+	border-top: 3px solid var(--color-ink);
+}
+.fact {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	column-gap: clamp(0.75rem, 1.8vw, 1.5rem);
+	row-gap: 0.6rem;
+	align-items: baseline;
+	padding-block: clamp(1.2rem, 2.4vw, 1.9rem);
+	border-bottom: 1px solid var(--color-line);
+}
+.fact-name {
+	grid-column: 1 / 7;
+	font-size: clamp(1.5rem, 2.9vw, 2.6rem);
+	font-weight: 900;
+	line-height: 1;
+	letter-spacing: -0.035em;
+	text-wrap: balance;
+}
+.fact-text {
+	grid-column: 7 / 13;
+	font-size: 1.125rem;
+	line-height: 1.45;
+	color: var(--color-soft);
+	text-wrap: pretty;
+}
+/* What a tool refuses, under the method: the letter's issue rows, unlinked. */
+.refusals li {
+	padding-block: 0.9rem;
+	border-bottom: 1px solid var(--color-line);
+	font-size: 1.125rem;
+	line-height: 1.5;
+	color: var(--color-soft);
+}
+
+/*
+ * A RANKED RESULT ROW (`ArchiveFindings`): the door's grid with the figure in
+ * front. The lift is the one number the analysis exists to produce, so it is
+ * set at title size on the marker; the raw count is a label under the title,
+ * because it means nothing without the lift.
+ */
+.findings-method {
+	max-width: 46rem;
+	margin-bottom: 1.25rem;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var(--color-muted);
+	text-wrap: pretty;
+}
+.standouts {
+	border-top: 3px solid var(--color-ink);
+}
+.standout {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	column-gap: clamp(0.75rem, 1.8vw, 1.5rem);
+	row-gap: 0.75rem;
+	align-items: center;
+	padding-block: clamp(1.2rem, 2.4vw, 2rem);
+	border-bottom: 1px solid var(--color-line);
+}
+.standout-lift {
+	grid-column: 1 / 4;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	font-size: clamp(2.4rem, 5.2vw, 4.8rem);
+	font-weight: 900;
+	line-height: 0.9;
+	letter-spacing: -0.04em;
+	/* Proportional figures: tabular ones give the decimal comma a figure's width
+	   and «×16,3» read as «×16 , 3» (measured). One number a row, nothing to align. */
+}
+.standout-lift-note {
+	margin-top: 0.5rem;
+	letter-spacing: 0.08em;
+	color: var(--color-muted);
+}
+.standout-body {
+	grid-column: 4 / 12;
+}
+.standout-name {
+	display: block;
+	font-size: clamp(1.5rem, 2.9vw, 2.6rem);
+	font-weight: 900;
+	line-height: 1.02;
+	letter-spacing: -0.03em;
+	text-wrap: balance;
+	transition: color 200ms ease;
+}
+.standout-meta {
+	display: block;
+	margin-top: 0.6rem;
+	color: var(--color-muted);
+	font-variant-numeric: tabular-nums;
+}
+.standout-go {
+	grid-column: 12 / 13;
+	justify-self: end;
+	width: clamp(1.4rem, 2vw, 1.9rem);
+	transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+}
+.standout:hover .standout-name,
+.standout:focus-visible .standout-name,
+.standout:hover .standout-go,
+.standout:focus-visible .standout-go {
+	color: var(--color-signal-deep);
+}
+.standout:hover .standout-go,
+.standout:focus-visible .standout-go {
+	transform: translateX(6px);
+}
+.standouts-none {
+	padding-block: clamp(1.2rem, 2.4vw, 2rem);
+	border-top: 3px solid var(--color-ink);
+	border-bottom: 1px solid var(--color-line);
+	font-size: clamp(1.5rem, 2.9vw, 2.6rem);
+	font-weight: 900;
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+	text-wrap: balance;
+}
+.findings-habits {
+	margin-top: 1.5rem;
+	max-width: 40rem;
+	font-size: 1.125rem;
+	line-height: 1.5;
+	color: var(--color-soft);
+}
+.findings-habits li {
+	margin-top: 0.4rem;
+	font-size: 0.875rem;
+	color: var(--color-muted);
+}
+
 .arrow {
 	display: block;
 	height: auto;
@@ -1097,12 +1303,15 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
 	.door-go,
+	.standout-go,
 	.cover,
 	.issues-all .arrow {
 		transition: none;
 	}
 	.door:hover .door-go,
 	.door:focus-visible .door-go,
+	.standout:hover .standout-go,
+	.standout:focus-visible .standout-go,
 	.file:hover .cover {
 		transform: none;
 	}
@@ -1130,6 +1339,21 @@ html {
 		grid-row: 1;
 	}
 	.door-give {
+		grid-column: 1 / -1;
+	}
+	.fact-name,
+	.fact-text {
+		grid-column: 1 / -1;
+	}
+	/* The figure on its own line with the arrow beside it, the title under. */
+	.standout-lift {
+		grid-column: 1 / 12;
+		grid-row: 1;
+	}
+	.standout-go {
+		grid-row: 1;
+	}
+	.standout-body {
 		grid-column: 1 / -1;
 	}
 	.files {
@@ -1179,6 +1403,8 @@ iframe {
 .poster-title,
 .band-title,
 .door-name,
+.fact-name,
+.standout-name,
 .file-name,
 .letter-quote,
 .issue {

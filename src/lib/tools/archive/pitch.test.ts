@@ -14,13 +14,26 @@ describe('the archive pitch', () => {
 		expect(EXAMPLE.origin).toBe('https://sotoplatero.substack.com');
 	});
 
-	it('fills every section the page draws', () => {
-		expect(PITCH.example.caption).toMatch(/Objeto Brillante/);
-		for (const list of [PITCH.contents, PITCH.method, PITCH.notFor]) {
+	it('fills every band the page draws', () => {
+		expect(PITCH.example.intro).toMatch(/Objeto Brillante/);
+		for (const list of [PITCH.method.points, PITCH.method.refusals]) {
 			expect(list.length).toBeGreaterThan(0);
 			for (const line of list) expect(line.trim()).not.toBe('');
 		}
-		expect(PITCH.faq.length).toBeGreaterThan(0);
-		expect(PITCH.again.trim()).not.toBe('');
+		for (const rows of [PITCH.contents.rows, PITCH.faq.rows]) {
+			expect(rows.length).toBeGreaterThan(0);
+			for (const row of rows) expect(row.name && row.text).toBeTruthy();
+		}
+	});
+
+	/**
+	 * A mark that isn't a fragment of its title paints the title plain — the
+	 * right failure, but a silent one: every band would lose its only colour and
+	 * nobody would see why. Same invariant `resources/list.test.ts` pins.
+	 */
+	it('marks a real fragment of every headline', () => {
+		for (const band of [PITCH.example, PITCH.contents, PITCH.method, PITCH.faq, PITCH.close]) {
+			expect(band.title).toContain(band.mark);
+		}
 	});
 });

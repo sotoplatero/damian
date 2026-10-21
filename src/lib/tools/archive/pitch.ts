@@ -75,44 +75,71 @@ export const EXAMPLE: { analysis: Analysis; origin: string } = {
 
 export const PITCH: ToolPitch = {
 	example: {
-		title: 'Lo que te llevas',
-		caption:
-			'Esto es lo que sale con mi propia newsletter, Objeto Brillante, tal como estaba el 21 de octubre de 2026. Es la herramienta corriendo, no un dibujo.'
+		title: 'Así queda con mi newsletter.',
+		mark: 'mi newsletter',
+		intro:
+			'Objeto Brillante tal como estaba el 21 de octubre de 2026. Es la herramienta corriendo sobre lo mío, no un dibujo.'
 	},
-	contents: [
-		'Qué posts le funcionaron por encima de lo normal, con el cálculo a la vista.',
-		'El índice de todo lo que ha publicado: fecha, likes, comentarios y restacks de cada entrada.',
-		`Sus posts enteros en markdown, uno detrás de otro, en un solo archivo. Los ${BODY_CAP} más recientes de entrada, que en una newsletter semanal es el último año, y todos si los pides.`,
-		'Un archivo pensado para dárselo a un modelo y preguntarle lo que quieras de esa newsletter.'
-	],
-	method: [
-		'Cada post se compara con los que publicó alrededor, no con todo el archivo. Un post de hace tres años se escribió para mucha menos gente, así que contarlo contra lo de hoy es medir el crecimiento, no el post.',
-		'Para destacar, un post tiene que doblar lo normal de su momento y pasarlo por al menos diez interacciones. Si ninguno lo hace, lo digo: «ningún post se despega» también es una respuesta.',
-		'Los posts de pago, los de la última semana y los que llevan fecha de un archivo importado se quedan fuera del ranking. Los tres lo torcerían.',
-		'No hay ningún modelo de por medio. Son las cifras que Substack ya enseña en público, contadas.'
-	],
-	notFor: [
-		'Para bajar tu propia newsletter. Substack ya te la exporta desde los ajustes de tu publicación.',
-		'Para leer posts de pago. De esos solo llega lo que se ve sin estar suscrito.',
-		'Para publicar lo que bajes como si fuera tuyo. Lo escribió quien lo escribió, y el archivo lo dice en la primera línea.'
-	],
-	faq: [
-		{
-			q: '¿Cuánto cuesta?',
-			a: 'Nada. A cambio, el email que dejas te suscribe a Objeto Brillante, mi newsletter. Es una descarga por dirección.'
-		},
-		{
-			q: '¿Cuánto tarda?',
-			a: `El análisis sale en cuanto llega el índice, en segundos. Los posts van uno a uno, al ritmo que Substack permite: ${BODY_CAP} son ${minutesPhrase(BODY_CAP)}.`
-		},
-		{
-			q: '¿Y si cierro la pestaña?',
-			a: 'Se pierde lo que llevaba. El archivo se arma en tu navegador, así que tiene que seguir abierto hasta el final. Al acabar también te lo mando por correo.'
-		},
-		{
-			q: '¿Sirve para cualquier newsletter?',
-			a: 'Para cualquiera de Substack que sea pública, también las que tienen dominio propio.'
-		}
-	],
-	again: 'Pega una dirección'
+	contents: {
+		title: 'Te llevas tres cosas.',
+		mark: 'tres cosas',
+		intro: 'En un zip con un solo markdown dentro, que es lo que mejor se come un modelo.',
+		rows: [
+			{
+				name: 'Lo que le funcionó',
+				text: 'Los posts que doblaron lo normal de su momento, con el cálculo a la vista.'
+			},
+			{
+				name: 'El índice entero',
+				text: 'Cada entrada con su fecha, sus likes, sus comentarios y sus restacks.'
+			},
+			{
+				name: 'Los posts, en un archivo',
+				text: `Enteros y en markdown, uno detrás de otro. Los ${BODY_CAP} más recientes de entrada, que en una newsletter semanal es el último año, y todos si los pides.`
+			}
+		]
+	},
+	method: {
+		title: 'Cada post contra los suyos, no contra todo el archivo.',
+		mark: 'no contra todo el archivo.',
+		points: [
+			'Un post de hace tres años se escribió para mucha menos gente. Contarlo contra lo de hoy es medir el crecimiento, no el post. Por eso cada uno se compara con los que publicó alrededor.',
+			'Para destacar tiene que doblar lo normal de su momento y pasarlo por al menos diez interacciones. Si ninguno lo hace, lo digo: «ningún post se despega» también es una respuesta.',
+			'Los de pago, los de la última semana y los que traen fecha de un archivo importado se quedan fuera. Los tres torcerían la cuenta.',
+			'No hay ningún modelo de por medio. Son las cifras que Substack ya enseña en público, contadas.'
+		],
+		refusalsTitle: 'Para qué no sirve',
+		refusals: [
+			'Para bajar tu propia newsletter. Substack ya te la exporta desde los ajustes de tu publicación.',
+			'Para leer posts de pago. De esos solo llega lo que se ve sin estar suscrito.',
+			'Para publicar lo que bajes como si fuera tuyo. Lo escribió quien lo escribió, y el archivo lo dice en la primera línea.'
+		]
+	},
+	faq: {
+		title: 'Lo que te estarás preguntando.',
+		mark: 'preguntando',
+		rows: [
+			{
+				name: '¿Cuánto cuesta?',
+				text: 'Nada. A cambio, el email que dejas te suscribe a Objeto Brillante, mi newsletter. Es una descarga por dirección.'
+			},
+			{
+				name: '¿Cuánto tarda?',
+				text: `El análisis sale en cuanto llega el índice, en segundos. Los posts van uno a uno, al ritmo que Substack permite: ${BODY_CAP} son ${minutesPhrase(BODY_CAP)}.`
+			},
+			{
+				name: '¿Y si cierro la pestaña?',
+				text: 'Se pierde lo que llevaba. El archivo se arma en tu navegador, así que tiene que seguir abierto hasta el final. Al acabar también te lo mando por correo.'
+			},
+			{
+				name: '¿Sirve para cualquier newsletter?',
+				text: 'Para cualquiera de Substack que sea pública, también las que tienen dominio propio.'
+			}
+		]
+	},
+	close: {
+		title: 'Pega una dirección. Mira qué le funcionó.',
+		mark: 'Mira qué le funcionó.',
+		text: 'La newsletter que quieras estudiar, de Substack y pública. El análisis sale en segundos; el archivo, mientras lees.'
+	}
 };

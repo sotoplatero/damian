@@ -18,6 +18,12 @@
 	 * height left under the header.
 	 */
 	const isHome = $derived(page.url.pathname === '/');
+	/**
+	 * A page can ask to be a poster too, edge to edge, by returning
+	 * `{ poster: true }` from its load: a tool page that sells itself under its
+	 * form speaks the home's language or it reads as another site.
+	 */
+	const fullBleed = $derived(isHome || page.data.poster === true);
 
 	onMount(() => {
 		// Force light theme site-wide
@@ -85,7 +91,7 @@
 	     breaks `position: sticky`. Nothing on a one-direction page should move it
 	     sideways. -->
 	<main class="flex flex-1 flex-col overflow-x-clip">
-		{#if isHome}
+		{#if fullBleed}
 			{@render children?.()}
 		{:else}
 			<div class="page-column">{@render children?.()}</div>
