@@ -92,5 +92,13 @@ export const tools: Tool[] = [
 		blurb:
 			'Pega la dirección de la que te interesa: te digo qué le funcionó de verdad y te llevas su archivo entero en markdown.',
 		capturesEmail: true
+	},
+	// The only entry that leaves the site: it is its own app (Next, its own repo
+	// and design) on a subdomain, so `href` is absolute. It asks for no address.
+	{
+		name: 'Convierte una frase en imagen',
+		href: 'https://cartel.damiansoto.me',
+		takes: 'una frase',
+		blurb: 'La ves a la vez en todos los diseños y copias la que te sirva. Sin cuenta.'
 	}
 ];

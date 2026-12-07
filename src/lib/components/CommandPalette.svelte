@@ -101,6 +101,11 @@
 
 	function go(href: string) {
 		close();
+		// `goto` refuses anything off this origin, and one tool lives on a subdomain.
+		if (/^https?:\/\//.test(href)) {
+			window.location.href = href;
+			return;
+		}
 		goto(href);
 	}
 </script>

@@ -141,6 +141,7 @@ Every tool under `src/routes/tool/*` is reachable by URL; only the ones in
 | `10-post-types` | **Live by URL, unlisted** since October 2026. Kept alive because the skill calls it. |
 | `repurpose` | Listed. Built on the site theme. |
 | `newsletter` | **Live by URL, unlisted.** Built on the site theme; pulled from the home page while the judgement half is reworked. See below. |
+| Cartel | **Listed, and not in this repo.** A sentence in, an image out. It is its own Next app (`projects/imaginer`, `github.com/sotoplatero/imaginer`) at `cartel.damiansoto.me`, so its `href` in the list is absolute — the only one. Asks for no address. `CommandPalette` navigates to an absolute `href` with `location`, because `goto` refuses another origin. |
 
 `lyra`, `uuid-generator` and `character-counter` were removed; `postcard` in October 2026
 (see the note after `/tool/newsletter`); `7-frameworks` and `places-evaluator` the same month.
