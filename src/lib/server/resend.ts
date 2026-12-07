@@ -6,7 +6,6 @@ import { signEmail } from './tokens';
 import toolNewsletterTemplate from '../emails/tool-newsletter.md?raw';
 import toolPostsTemplate from '../emails/tool-10-post-types.md?raw';
 import toolRepurposeTemplate from '../emails/tool-repurpose.md?raw';
-import toolSubstackAboutTemplate from '../emails/tool-substack-about.md?raw';
 import toolArchiveTemplate from '../emails/tool-archive.md?raw';
 import courseTemplate from '../emails/course.md?raw';
 import resourceCervantesTemplate from '../emails/resource-cervantes.md?raw';
@@ -95,8 +94,9 @@ export async function sendToolPostsEmail(to: string, postsMarkdown: string): Pro
 }
 
 /**
- * Envía el informe completo de /tool/newsletter. En pantalla solo quedan las
- * cifras y el nicho; todo lo demás vive en este correo.
+ * Deliver /tool/newsletter's full audit, the About rewrite included. The screen
+ * keeps the figures, the reading and the first finding; everything else lives in
+ * this mail.
  */
 export async function sendNewsletterReportEmail(to: string, reportMarkdown: string): Promise<void> {
 	await sendToolEmail(toolNewsletterTemplate, 'REPORT', to, reportMarkdown);
@@ -107,10 +107,6 @@ export async function sendToolPiecesEmail(to: string, piecesMarkdown: string, ma
 		filename: 'prompt-distribuye-tu-articulo.txt',
 		content: manualPrompt
 	});
-}
-
-export async function sendSubstackAboutEmail(to: string, reportMarkdown: string): Promise<void> {
-	await sendToolEmail(toolSubstackAboutTemplate, 'REPORT', to, reportMarkdown);
 }
 
 /**

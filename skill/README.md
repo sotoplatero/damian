@@ -82,7 +82,7 @@ esto, y **si tocas la fuente, mira si el cambio está también aquí**:
 
 | Archivo del skill | Fuente en el sitio |
 |---|---|
-| `scripts/damiansoto.mjs` | los contratos de `tool/{repurpose,10-post-types,substack-about}` y los códigos de error de `src/lib/tools/client.ts` |
+| `scripts/damiansoto.mjs` | los contratos de `tool/{repurpose,10-post-types,newsletter}` y los códigos de error de `src/lib/tools/client.ts` |
 | `scripts/archivo.mjs` | `src/lib/server/substack-archive.ts` + `src/lib/tools/archive/html.ts` |
 | `reference/sitio.md` | la home, `tools/list.ts` y `resources/list.ts` |
 
@@ -92,8 +92,6 @@ silencio y con un error que parece del usuario** (`incomplete_article`).
 
 ## Lo que se quedó fuera, y por qué
 
-- **La auditoría de newsletter** (`/tool/newsletter`) está sin listar en la propia web mientras
-  se rehace su mitad de juicio.
 - **`/tool/archive` es la excepción a todo lo de arriba: ese sí es local.** Su trabajo son
   cientos de peticiones a Substack y ni una al modelo, así que hacerlo pasar por el servidor
   costaría ancho de banda para nada y heredaría el tope de 150 cuerpos que la web tiene por la

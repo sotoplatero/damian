@@ -12,24 +12,24 @@
 		type Tally
 	} from '$lib/tools/newsletter/rules';
 	import InlineForm from '$lib/components/InlineForm.svelte';
+	import type { AboutPass } from '$lib/tools/newsletter/about';
 
 	/**
-	 * Lo que se enseña sin pedir nada, y por qué justo esto.
+	 * What is shown for free, and why exactly this.
 	 *
-	 * La nota y las cinco dimensiones dan el diagnóstico de un vistazo. La tarjeta
-	 * reconstruida es el bloque que produce el "esto es verdad": no es un juicio,
-	 * es lo que ya tiene puesto, visto por primera vez desde fuera. Y el primer
-	 * hallazgo va COMPLETO, con su arreglo, porque sin verlo hay que creerse de
-	 * palabra que lo de detrás del muro vale algo.
+	 * The state, the counts and the six areas — each with what it covers — give
+	 * the diagnosis at a glance and show the audit was complete: an area with no
+	 * finding still says what was looked at. The rebuilt share card is the block
+	 * that produces the «this is true»: not a judgement, just what is already set,
+	 * seen from outside for the first time. And the first finding goes WHOLE, with
+	 * its fix, because without it the visitor has to take the rest on trust.
 	 *
-	 * Lo que queda tapado son barras a la anchura de su impacto: se ve cuántos son
-	 * y cómo de gordos, no qué dicen. Del servidor solo bajan gravedad, dimensión e
-	 * impacto, así que no hay ni un hallazgo que sacar del HTML.
+	 * What stays covered travels as severity and area only, so there isn't a
+	 * finding to pull out of the HTML. The About rewrite never comes down at all.
 	 *
-	 * El orden y las etiquetas de aquí son los del correo: `report.ts` importa el
-	 * mismo objeto de `$lib/tools/newsletter/copy.ts`. Antes esta pantalla y el
-	 * correo llamaban de forma distinta a los mismos bloques y parecían dos
-	 * informes.
+	 * The order and the labels are the email's: `report.ts` imports the same
+	 * object from `$lib/tools/newsletter/copy.ts`. Before that this screen and the
+	 * mail named the same blocks differently and read as two reports.
 	 */
 
 	type Preview = {
@@ -41,6 +41,8 @@
 		diagnosis: { veredicto: string; loQueSeEntiende: string; paraQuien: string } | null;
 		first: AuditItem | null;
 		locked: { severity: Severity; dimension: Dimension }[];
+		hasRewrite: boolean;
+		aboutStatus: AboutPass;
 	};
 
 	let url = $state('');
@@ -81,6 +83,22 @@
 	}
 
 	const dimensions = Object.keys(DIMENSIONS) as Dimension[];
+
+	/**
+	 * Where the criteria come from (December 2026 research, 18 sources published on
+	 * Substack). Named on the page because the About tool this replaced credited
+	 * its sources, and an audit that hides whose criteria it applies is asking to
+	 * be trusted on its word. The first two audited real publications and counted.
+	 */
+	const SOURCES = [
+		{ name: 'Mike Thomson', href: 'https://ceators.substack.com/p/i-audited-10-small-substacks-writing' },
+		{ name: 'Nate Silver', href: 'https://www.natesilver.net/p/the-media-has-newsletter-envy' },
+		{ name: 'Sinem Günel y Jari Roomer', href: 'https://writebuildscale.substack.com/p/i-audited-a-substack-with-5000-subscribers' },
+		{ name: 'Iván López', href: 'https://escribirycobrar.substack.com/p/02-tu-lector-se-va-en-10-segundos' },
+		{ name: 'Toni Herrera', href: 'https://toniherrera.substack.com/p/como-crear-tu-pagina-de-inicio-en' },
+		{ name: 'Veronica Llorca-Smith', href: 'https://limoneros.substack.com/p/como-disenar-tu-pagina-de-bienvenida' },
+		{ name: 'la guía de Substack', href: 'https://on.substack.com/p/guide-website-customization-organization' }
+	];
 
 	function errorFor(code: unknown): string {
 		if (code === 'unreadable') return t.errorUnreadable;
@@ -147,27 +165,38 @@
 			: (preview.locked.length ? t.gateBody : t.gateBodyClean)
 					.replace('{rest}', String(preview.locked.length))
 					.replace('{quickWins}', String(preview.tally.quickWins))
+					.replace('{about}', preview.hasRewrite ? t.gateAbout : '')
 	);
 </script>
 
 <PageMeta
-	title="Auditoría de tu newsletter — Damian Soto"
-	description="Pega tu Substack y te digo qué está mal, con qué gravedad y cómo se arregla. Nota sobre 100 y el primer hallazgo con su arreglo escrito. Sin pedirte métricas."
+	title="Audita tu newsletter entera — Damian Soto"
+	description="Pega tu Substack: leo tu portada, tu «Acerca de» y tus últimos números, y te digo qué falla, con la cita que lo prueba y el arreglo escrito. Sin pedirte acceso a tus estadísticas."
 />
 
 {#snippet introBlock()}
 	<article class="prose prose-xl prose-neutral max-w-none">
-		<h1>Auditoría de tu newsletter.</h1>
+		<h1>Audita tu newsletter <mark>entera</mark>.</h1>
 		<p>
-			<strong>Pega la dirección de tu Substack.</strong> Leo tus últimos números enteros y te digo
-			qué está mal, con qué gravedad y cómo se arregla. El primer hallazgo, con su arreglo
-			escrito, en pantalla.
-		</p>
-		<p>
-			Cada cosa que señalo va con la cita de dónde lo he visto. Si no puedo citarlo, no te lo
-			cuento. No te pido acceso a tus estadísticas.
+			<strong>Pega la dirección de tu Substack.</strong> Leo tu portada, tu «Acerca de» y tus
+			últimos números enteros, y te digo qué falla, con la cita que lo prueba y el arreglo escrito.
 		</p>
 	</article>
+{/snippet}
+
+<!-- Under the field: what it does not need, and where the criteria come from.
+     Naming the sources is the same honesty as the quote on every finding. -->
+{#snippet noteBlock()}
+	<p class="muted mt-6">
+		No te pido acceso a tus estadísticas: todo sale de lo que enseñas en público. Lo que miro
+		sale de quienes auditan newsletters en Substack y publican cómo:
+		{#each SOURCES as source, i (source.href)}<a
+				class="link"
+				target="_blank"
+				rel="noopener noreferrer"
+				href={source.href}>{source.name}</a
+			>{i < SOURCES.length - 2 ? ', ' : i === SOURCES.length - 2 ? ' y ' : '.'}{/each}
+	</p>
 {/snippet}
 
 {#if !preview}
@@ -186,6 +215,7 @@
 			onsubmit={analyze}
 		/>
 	</div>
+	{@render noteBlock()}
 {:else}
 	{@render introBlock()}
 	{#if error}<p class="mt-6 text-sm text-error">{error}</p>{/if}
@@ -209,9 +239,11 @@
 			</p>
 			{#if preview.diagnosis?.veredicto}
 				<p class="body-text mt-3">{preview.diagnosis.veredicto}</p>
+			{:else if !preview.diagnosis}
+				<p class="muted mt-3">{t.unreadIssues}</p>
 			{/if}
 
-			<div class="mt-5 grid gap-3 sm:grid-cols-5">
+			<div class="mt-5 grid gap-4 sm:grid-cols-3">
 				{#each dimensions as dimension (dimension)}
 					{@const d = preview.tally.byDimension[dimension]}
 					<div>
@@ -223,6 +255,14 @@
 						<div class="meter mt-1">
 							<span style="width: {d.worst ? SEVERITY[d.worst].width : 0}%"></span>
 						</div>
+						<!-- What was looked at: «—» means nothing found THERE, not nothing checked. -->
+						<p class="muted mt-1">
+							{dimension === 'acerca' && preview.aboutStatus === 'unread'
+								? t.aboutUnread
+								: dimension === 'acerca' && preview.aboutStatus === 'failed' && !d.total
+									? t.aboutFailed
+									: t.dimensionScope[dimension]}
+						</p>
 					</div>
 				{/each}
 			</div>
@@ -346,5 +386,6 @@
 		</section>
 
 		<button type="button" onclick={restart} class="link-quiet">{t.restart}</button>
+		{@render noteBlock()}
 	</section>
 {/if}

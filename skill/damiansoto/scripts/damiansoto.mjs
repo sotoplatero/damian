@@ -21,8 +21,8 @@
  *   node damiansoto.mjs repartir  --email <correo>   → las otras cuatro, al correo
  *   node damiansoto.mjs posts     "<tu idea>"        → el primer post
  *   node damiansoto.mjs posts     --email <correo>   → los otros nueve, al correo
- *   node damiansoto.mjs acercade  <publicacion>      → diagnóstico y primer criterio
- *   node damiansoto.mjs acercade  --email <correo>   → el informe entero, al correo
+ *   node damiansoto.mjs auditar   <publicacion>      → estado, cifras y primer hallazgo
+ *   node damiansoto.mjs auditar   --email <correo>   → la auditoría entera y el «Acerca de» reescrito, al correo
  *
  * El paso gratis guarda su respuesta en un fichero temporal porque el de pago
  * tiene que devolverla entera al servidor —el análisis y las notas gratis van en
@@ -139,8 +139,10 @@ const TOOLS = {
 		free: (arg) => ({ step: 'extract', idea: arg }),
 		unlock: (state, email) => ({ step: 'unlock', topic: state.topic, free: state.posts, email })
 	},
-	acercade: {
-		path: '/tool/substack-about/api',
+	// Hasta diciembre de 2026 esto era `acercade` contra /tool/substack-about/api; esa
+	// herramienta es ahora una sección de la auditoría completa.
+	auditar: {
+		path: '/tool/newsletter',
 		free: (arg) => ({ step: 'analyze', url: arg }),
 		// El único cuyo paso de pago no reenvía nada: el servidor se guarda la
 		// auditoría en su caché y le basta la URL.
@@ -148,10 +150,13 @@ const TOOLS = {
 	}
 };
 
+// El nombre viejo sigue valiendo: una ficha antigua puede seguir pidiéndolo.
+TOOLS.acercade = TOOLS.auditar;
+
 const [name, ...rest] = process.argv.slice(2);
 const tool = TOOLS[name];
 if (!tool) {
-	fail('Uso: node damiansoto.mjs <repartir|posts|acercade> <entrada | --email correo>');
+	fail('Uso: node damiansoto.mjs <repartir|posts|auditar> <entrada | --email correo>');
 }
 
 const emailAt = rest.indexOf('--email');
@@ -166,7 +171,7 @@ if (emailAt !== -1) {
 	const input = rest.join(' ').trim();
 	if (!input) fail('Falta la entrada: una URL, una idea o una publicación.');
 	const data = await post(tool.path, tool.free(input));
-	// `acercade` no devuelve la URL final y su `unlock` la necesita.
+	// `auditar` no devuelve la URL final y su `unlock` la necesita.
 	await saveState(name, { ...data, url: data.url ?? input });
 	out(data);
 }

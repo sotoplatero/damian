@@ -3,7 +3,6 @@ import { renderStandalone } from './emails';
 import tenPostTypes from '../emails/tool-10-post-types.md?raw';
 import newsletter from '../emails/tool-newsletter.md?raw';
 import repurpose from '../emails/tool-repurpose.md?raw';
-import substackAbout from '../emails/tool-substack-about.md?raw';
 
 const UNSUBSCRIBE = 'https://example.com/unsubscribe?e=x&t=y';
 
@@ -15,8 +14,7 @@ const UNSUBSCRIBE = 'https://example.com/unsubscribe?e=x&t=y';
 const TEMPLATES = [
 	{ name: 'tool-10-post-types', raw: tenPostTypes, marker: 'POSTS' },
 	{ name: 'tool-newsletter', raw: newsletter, marker: 'REPORT' },
-	{ name: 'tool-repurpose', raw: repurpose, marker: 'PIECES' },
-	{ name: 'tool-substack-about', raw: substackAbout, marker: 'REPORT' }
+	{ name: 'tool-repurpose', raw: repurpose, marker: 'PIECES' }
 ];
 
 describe('renderStandalone', () => {

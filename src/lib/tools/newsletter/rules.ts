@@ -1,6 +1,7 @@
 import type { NewsletterSnapshot, PostBody } from '$lib/server/newsletter';
 import type { Measurements } from './checks';
 import { normalizeQuoteText, verifyQuote } from '$lib/tools/quotes';
+import { statesFrequency } from './frequency';
 
 /**
  * Las reglas medidas, y el candado del canal abierto.
@@ -51,6 +52,7 @@ import { normalizeQuoteText, verifyQuote } from '$lib/tools/quotes';
  */
 export const DIMENSIONS = {
 	promesa: 'Promesa',
+	acerca: 'Acerca de',
 	prueba: 'Prueba',
 	constancia: 'Constancia',
 	contenido: 'Contenido',
@@ -340,6 +342,34 @@ export const RULES: Rule[] = [
 				: null
 	},
 	{
+		// The most agreed-on criterion in the December 2026 research: 8 of 18
+		// sources ask for the rhythm to be stated, and Mike Thomson's audit of ten
+		// small Substacks found 6 of 10 never say it. Of the eight live publications
+		// measured, seven state it (in the tagline or the About page). `medio` because
+		// it costs signups, not because anything is broken.
+		//
+		// Only fires when the About page was READ: it is where most of them say it,
+		// and an unread page is not an absent rhythm.
+		id: 'sin-frecuencia',
+		dimension: 'promesa',
+		severity: 'medio',
+		effort: 'minutos',
+		evaluate: ({ snapshot, m }) =>
+			m.posts >= 3 &&
+			snapshot.aboutRead &&
+			!statesFrequency(`${snapshot.tagline}\n${snapshot.metaDescription}\n${snapshot.aboutText}`)
+				? {
+						hecho: 'No dices en ningún sitio cada cuánto llegas.',
+						evidencia:
+							'Ni el subtítulo ni el «Acerca de» lo dicen. Quien duda antes de dejar el correo quiere saber cuántos le van a llegar.',
+						propuesta:
+							m.cadenceMedianDays > 0
+								? `Añádelo al subtítulo (Settings → Publication details → Short description). Ya publicas uno cada ${m.cadenceMedianDays} ${m.cadenceMedianDays === 1 ? 'día' : 'días'} de mediana: escribe el ritmo que de verdad cumples, del tipo «cada martes» o «una vez a la semana».`
+								: 'Añádelo al subtítulo (Settings → Publication details → Short description): «cada martes», «una vez a la semana». El ritmo que vayas a cumplir, no el que te gustaría.'
+					}
+				: null
+	},
+	{
 		id: 'sin-remitente',
 		dimension: 'promesa',
 		severity: 'leve',
@@ -357,6 +387,26 @@ export const RULES: Rule[] = [
 				: null
 	},
 
+	// --- ACERCA DE: lo demás lo juzga about.ts, que lee la página ---
+	{
+		// Rare (0 of the 4 live publications measured in December 2026), and when
+		// it fires the five About criteria say nothing that this doesn't: about.ts
+		// discards them and keeps only the rewrite, written from the homepage.
+		id: 'acerca-vacio',
+		dimension: 'acerca',
+		severity: 'medio',
+		effort: 'minutos',
+		evaluate: ({ snapshot }) =>
+			snapshot.aboutRead && !snapshot.aboutText.trim()
+				? {
+						hecho: 'No hay página «Acerca de»: quien duda antes de suscribirse no tiene dónde mirar.',
+						evidencia: `${snapshot.url}/about está vacía.`,
+						propuesta:
+							'Settings → Website → About page → Edit. Al final de esta auditoría va uno escrito con lo que ya enseñas: pégalo y cambia lo que no suene a ti.'
+					}
+				: null
+	},
+
 	// --- PRUEBA: por qué alguien debería creerte ---
 	{
 		id: 'sin-biografia',
@@ -370,6 +420,24 @@ export const RULES: Rule[] = [
 						evidencia: 'La tienen las 4 publicaciones medidas.',
 						propuesta:
 							'Settings → tu perfil → Bio. Tres frases: qué haces, por qué sabes de esto y qué manda esta newsletter. Sin currículum ni «apasionado de».'
+					}
+				: null
+	},
+	{
+		// 8 of 8 live publications measured in December 2026 have one, and 4 of
+		// the 18 sources ask for a real photo. Rare, so when it fires it is a real
+		// gap; `leve` because it is ten minutes of work.
+		id: 'sin-foto-autor',
+		dimension: 'prueba',
+		severity: 'leve',
+		effort: 'minutos',
+		evaluate: ({ snapshot }) =>
+			!snapshot.hasAuthorPhoto
+				? {
+						hecho: 'No hay foto tuya.',
+						evidencia: 'La tienen las 8 publicaciones medidas. Es lo primero que mira quien no te conoce.',
+						propuesta:
+							'Ponla en tu perfil de Substack: una de tu cara, con luz, no un logo. El logo ya está en la publicación.'
 					}
 				: null
 	},
@@ -437,6 +505,27 @@ export const RULES: Rule[] = [
 						evidencia: `${m.postsWithSubtitle} de ${m.posts} lo tienen`,
 						propuesta:
 							'En el editor, el campo gris justo debajo del título. Si lo dejas vacío, Substack mete ahí las primeras palabras del texto, que casi nunca son las que venden.'
+					}
+				: null
+	},
+	{
+		// The only measured figure behind it is Substack's own (SEO guide, 2023):
+		// posts with a social preview image get about 2× the likes and 40% more
+		// clicks. Seven of the eight live publications measured in December 2026
+		// put one on every post; kloshletter, a daily digest, puts none — a format
+		// choice, which is why this is `leve` and says what it costs instead of
+		// calling it an oversight.
+		id: 'posts-sin-imagen',
+		dimension: 'contenido',
+		severity: 'leve',
+		effort: 'minutos',
+		evaluate: ({ m }) =>
+			m.posts >= 3 && m.postsWithCover < m.posts
+				? {
+						hecho: 'Hay posts sin imagen: cuando alguien los comparte, sale un enlace de texto pelado.',
+						evidencia: `${m.postsWithCover} de ${m.posts} la llevan. Según Substack, los posts con imagen de vista previa sacan unas dos veces más «me gusta» y un 40 % más de clics.`,
+						propuesta:
+							'Pon una imagen en cada post: si no eliges otra, Substack usa la primera del texto como vista previa. Si tu formato no lleva imágenes, una sola de marca con el nombre de la publicación sirve para todos.'
 					}
 				: null
 	},

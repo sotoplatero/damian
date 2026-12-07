@@ -1,4 +1,5 @@
 import { get, readBody as body, decode, preloads, toOrigin, UnreadableError } from './substack';
+import { readArchivePage } from '$lib/archive-api';
 
 // Re-exported so consumers of this module don't need to import from substack.
 export { UnreadableError };
@@ -6,15 +7,19 @@ export { UnreadableError };
 /**
  * Collects everything a Substack newsletter shows from the outside.
  *
- * Two requests and it comes out already structured, with no HTML guessing:
+ * Three requests, in parallel, and it comes out already structured, with no
+ * HTML guessing:
  *
  *  1. The homepage. From there come the meta tags, the h1, the button texts,
  *     and `window._preloads`, which carries the full publication object
- *     (name, subtitle, logo, cover, brand color, payment state...).
+ *     (name, subtitle, logo, cover, brand color, payment state...) and
+ *     `publicationSettings` (referrals, welcome page texts).
  *  2. `/api/v1/archive`, undocumented but the one its own site uses. It gives,
  *     per post: title, subtitle, date, slug, free or paid, word count,
  *     reactions, comments, cover, and — most important — the
  *     `search_engine_title` and `search_engine_description` fields.
+ *  3. `/about`, whose preloads carry the About page the author wrote
+ *     (`subscribeContent`). The only one allowed to fail: see `readAbout`.
  *
  * Substack's public GETs go through fine from the server: what sits behind
  * Cloudflare is the signup POST, not this (verified).
@@ -118,6 +123,8 @@ export type NewsletterSnapshot = {
 	language: string;
 	hasLogo: boolean;
 	hasCoverPhoto: boolean;
+	/** A real photo of the author: what a reader checks before trusting a stranger. */
+	hasAuthorPhoto: boolean;
 	/** Accent color. #FF6719 is Substack's factory-default orange. */
 	brandColor: string | null;
 	customDomain: string | null;
@@ -184,6 +191,24 @@ export type NewsletterSnapshot = {
 	inviteOnly: boolean;
 	/** How many paid plans are configured. */
 	planCount: number;
+	/** A free trial on the paid plan. */
+	freeTrial: boolean;
+
+	// --- The About page and what sits around it ---
+	/**
+	 * The About page as plain text, from `subscribeContent` in `/about`'s preloads.
+	 * Empty when the author never wrote one OR when the page couldn't be read: the
+	 * request is the only one of the three allowed to fail without failing the
+	 * audit, so `aboutRead` says which of the two it was.
+	 */
+	aboutText: string;
+	aboutRead: boolean;
+	/**
+	 * Readers earn rewards for bringing others (`reader_referrals_enabled`).
+	 * MEASURED December 2026: on in 2 of 4 live publications (honest-broker,
+	 * liderar before it went offline), off in kloshletter, nadaimporta, fleetstreet.
+	 */
+	referralsEnabled: boolean;
 };
 
 function text(value: unknown): string {
@@ -242,8 +267,10 @@ function tags(html: string, tag: string): string[] {
 }
 
 function readPosts(raw: unknown): NewsletterPost[] {
-	if (!Array.isArray(raw)) return [];
-	return raw
+	// Either shape of the endpoint; see `archive-api.ts`.
+	const page = readArchivePage(raw);
+	if (!page) return [];
+	return page.posts
 		.filter((p): p is Record<string, unknown> => !!p && typeof p === 'object')
 		.map((p) => ({
 			title: text(p.title),
@@ -272,9 +299,10 @@ function readPosts(raw: unknown): NewsletterPost[] {
 export async function collectNewsletter(rawUrl: string): Promise<NewsletterSnapshot> {
 	const origin = toOrigin(rawUrl);
 
-	const [homeResponse, archiveResponse] = await Promise.all([
+	const [homeResponse, archiveResponse, about] = await Promise.all([
 		get(origin, 'text/html'),
-		get(new URL(`/api/v1/archive?sort=new&limit=${POSTS}`, origin), 'application/json')
+		get(new URL(`/api/v1/archive?sort=new&limit=${POSTS}`, origin), 'application/json'),
+		readAbout(origin)
 	]);
 
 	if (homeResponse.status === 404) throw new UnreadableError('not_found');
@@ -285,6 +313,7 @@ export async function collectNewsletter(rawUrl: string): Promise<NewsletterSnaps
 	const root = preloads(html);
 	const pub = (root.pub ?? {}) as Record<string, unknown>;
 	const welcome = (root.welcomePageData ?? {}) as Record<string, unknown>;
+	const settings = (root.publicationSettings ?? {}) as Record<string, unknown>;
 
 	// With no publication object and no archive, this isn't a Substack.
 	let posts: NewsletterPost[] = [];
@@ -306,6 +335,7 @@ export async function collectNewsletter(rawUrl: string): Promise<NewsletterSnaps
 		language: text(pub.language),
 		hasLogo: !!text(pub.logo_url),
 		hasCoverPhoto: !!text(pub.cover_photo_url),
+		hasAuthorPhoto: !!text(pub.author_photo_url),
 		brandColor: text(pub.theme_var_background_pop) || null,
 		customDomain: text(pub.custom_domain) || null,
 		paymentsEnabled: text(pub.payments_state) === 'enabled',
@@ -339,8 +369,35 @@ export async function collectNewsletter(rawUrl: string): Promise<NewsletterSnaps
 		emailFromName: text(pub.email_from_name),
 		postPreviewLimit: num(pub.post_preview_limit),
 		inviteOnly: bool(pub.invite_only),
-		planCount: Array.isArray(pub.plans) ? pub.plans.length : 0
+		planCount: Array.isArray(pub.plans) ? pub.plans.length : 0,
+		freeTrial: bool(pub.paywall_free_trial_enabled),
+
+		aboutText: about.text,
+		aboutRead: about.read,
+		referralsEnabled: bool(settings.reader_referrals_enabled)
 	};
+}
+
+/**
+ * The About page's own text. It is not in the homepage payload: `/about`
+ * carries it as `subscribeContent`, the HTML the author wrote, next to the
+ * same `pub` object the homepage has.
+ *
+ * Never throws. An About page that can't be read costs the About section of the
+ * audit, not the audit — every other finding stands on the homepage and the
+ * archive. `read: false` is how the report tells "couldn't read it" apart from
+ * "there is nothing written", which would otherwise be the same empty string
+ * and the same wrong finding.
+ */
+async function readAbout(origin: URL): Promise<{ text: string; read: boolean }> {
+	try {
+		const response = await get(new URL('/about', origin), 'text/html');
+		if (!response.ok) return { text: '', read: false };
+		const root = preloads(await body(response));
+		return { text: toPlainText(text(root.subscribeContent)), read: true };
+	} catch {
+		return { text: '', read: false };
+	}
 }
 
 /**

@@ -3,10 +3,10 @@
   "skills": [
     {
       "name": "damiansoto",
-      "description": "Las herramientas de damiansoto.me y la newsletter Objeto Brillante, de Damian Soto. Distribuye un artículo en nueve notas para redes, saca diez posts distintos de una sola idea, audita y reescribe el «Acerca de» de un Substack, y descarga el archivo público entero de una newsletter. Úsalo cuando alguien quiera repartir, trocear o reaprovechar un artículo ya escrito; cuando tenga un tema y quiera contenido para LinkedIn o X sin repetirse; cuando pase la dirección de un Substack y pregunte por su página de presentación o por qué la gente entra y no se suscribe; cuando quiera bajar, guardar o estudiar todo lo que ha publicado una newsletter; o cuando pregunte por damiansoto.me, por Objeto Brillante o por Damian Soto.",
+      "description": "Llama a las herramientas web de damiansoto.me (el sitio de Damian Soto y su newsletter Objeto Brillante) y enseña lo que devuelven. Distribuye un artículo en nueve piezas para LinkedIn o X, saca diez posts de una idea para LinkedIn o X, audita un Substack entero (portada, «Acerca de» y números, con el «Acerca de» reescrito) y descarga el archivo público de una newsletter. Úsalo cuando alguien nombre damiansoto.me, Objeto Brillante o estas herramientas; cuando quiera contenido para LinkedIn o X; cuando pregunte por su Substack, su página «Acerca de» o qué falla en su newsletter; o cuando quiera bajar todo lo que ha publicado una newsletter. No lo uses para escribir, responder o revisar notas de Substack Notes: eso es subnotes.",
       "type": "archive",
       "url": "/damiansoto-skill.zip",
-      "digest": "sha256:92b64a0b7047897e29d30521835b22705c0cf5bdc781baca3a15ea9289f65d66"
+      "digest": "sha256:d74c26bbd3cc73d64545f427524484b766886ca7311940a8687857cfaf83150c"
     }
   ]
 }

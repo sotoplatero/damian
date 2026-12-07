@@ -1,6 +1,6 @@
 ---
 name: damiansoto
-description: Llama a las herramientas web de damiansoto.me (el sitio de Damian Soto y su newsletter Objeto Brillante) y enseña lo que devuelven. Distribuye un artículo en nueve piezas para LinkedIn o X, saca diez posts de una idea para LinkedIn o X, audita el «Acerca de» de un Substack y descarga el archivo público de una newsletter. Úsalo cuando alguien nombre damiansoto.me, Objeto Brillante o estas herramientas; cuando quiera contenido para LinkedIn o X; cuando pregunte por su página «Acerca de» de Substack; o cuando quiera bajar todo lo que ha publicado una newsletter. No lo uses para escribir, responder o revisar notas de Substack Notes: eso es subnotes.
+description: Llama a las herramientas web de damiansoto.me (el sitio de Damian Soto y su newsletter Objeto Brillante) y enseña lo que devuelven. Distribuye un artículo en nueve piezas para LinkedIn o X, saca diez posts de una idea para LinkedIn o X, audita un Substack entero (portada, «Acerca de» y números, con el «Acerca de» reescrito) y descarga el archivo público de una newsletter. Úsalo cuando alguien nombre damiansoto.me, Objeto Brillante o estas herramientas; cuando quiera contenido para LinkedIn o X; cuando pregunte por su Substack, su página «Acerca de» o qué falla en su newsletter; o cuando quiera bajar todo lo que ha publicado una newsletter. No lo uses para escribir, responder o revisar notas de Substack Notes: eso es subnotes.
 ---
 
 # Las herramientas de damiansoto.me
@@ -32,7 +32,7 @@ dice qué comando lanzar, qué vuelve y cómo se enseña.
 |---|---|
 | «Tengo un artículo y quiero sacarle notas», «distribúyelo», «repártelo en redes» | `reference/distribuir-articulo.md` |
 | «Tengo una idea y quiero varios posts», «diez posts de este tema», «ideas de contenido» | `reference/diez-posts.md` |
-| «Mi Acerca de / About de Substack no convierte», «reescribe mi presentación» | `reference/acerca-de-substack.md` |
+| «Audita mi newsletter», «¿qué falla en mi Substack?», «mi Acerca de no convierte», «reescribe mi presentación» | `reference/auditoria-newsletter.md` |
 | «Bájame el archivo de esta newsletter», «quiero leer todo lo que ha publicado X» | `reference/archivo-newsletter.md` |
 | «¿Quién es Damian?», «¿qué es Objeto Brillante?», «¿qué hay en el sitio?» | `reference/sitio.md` |
 
@@ -53,7 +53,5 @@ memoria: sin el servidor, estas tres herramientas no se pueden hacer aquí.
 
 ## Lo que esto NO hace, y adónde mandar a la persona
 
-- **La auditoría completa de una newsletter** está a medias en el propio sitio mientras se
-  rehace su mitad de juicio. → <https://damiansoto.me/tool/newsletter>
 - **Cervantes** es una carpeta aparte que aprende tu voz y escribe tus envíos contigo. No es
   esto. → <https://damiansoto.me/recursos/cervantes>

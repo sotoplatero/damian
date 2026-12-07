@@ -14,12 +14,6 @@
  *   - `10-post-types` — taken off in October 2026. It asks a model for what the
  *     visitor could ask one directly, behind an email gate, which argues against
  *     the site's thesis instead of for it. It stays live because the skill calls it.
- *   - `newsletter` — it works, but the report still doesn't deliver what it
- *     should. The judgement half is being rewritten and the reference it is
- *     measured against is a hand-written audit that is NOT in this repo (it names
- *     a real publication and this repo is public; ask Damian for it). It comes
- *     back to the home page when the report passes that document's test: that
- *     whoever reads it changes something.
  */
 export type Tool = {
 	/** What the link reads as. It should say what it does, not what it's called inside. */
@@ -66,11 +60,15 @@ export const tools: Tool[] = [
 		blurb: 'Nueve notas de un artículo tuyo, y cada una te dice de qué parte sale. Ninguna se repite.',
 		capturesEmail: true
 	},
+	// It was «Reescribe el “Acerca de”» until December 2026. The About page is now
+	// one section of the whole audit, rewrite included, and /tool/substack-about
+	// 308s here.
 	{
-		name: 'Reescribe el “Acerca de” de tu Substack',
-		href: '/tool/substack-about',
+		name: 'Audita tu newsletter entera',
+		href: '/tool/newsletter',
 		takes: 'tu Substack',
-		blurb: 'Pega tu publicación. Te digo qué no se entiende y te propongo una versión mejor.',
+		blurb:
+			'Leo tu portada, tu “Acerca de” y tus últimos números. Te digo qué falla, con la prueba, y cómo se arregla.',
 		capturesEmail: true
 	},
 	{

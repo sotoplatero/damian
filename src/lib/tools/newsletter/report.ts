@@ -10,6 +10,7 @@ import {
 } from './rules';
 import type { NewsletterSnapshot } from '$lib/server/newsletter';
 import { escapeMarkdown } from '$lib/tools/markdown';
+import type { AboutPass, AboutRewrite } from './about';
 
 /**
  * La auditoría completa, en markdown, para el correo.
@@ -82,7 +83,31 @@ export type ReportInput = {
 	items: AuditItem[];
 	tally: Tally;
 	diagnosis: { veredicto: string; loQueSeEntiende: string; paraQuien: string } | null;
+	/** What the About pass found right. Joins the measured strengths. */
+	aboutStrengths: string[];
+	/** The About page rewritten, or null when there is none to send. */
+	rewrite: AboutRewrite | null;
+	aboutStatus: AboutPass;
 };
+
+/**
+ * The rewrite, laid out as the page it replaces: the promise as its heading,
+ * then the paragraphs in reading order. Brackets are left in on purpose: they
+ * mark proof the page didn't show and the audit will not invent.
+ */
+function renderRewrite(r: AboutRewrite): string {
+	return [
+		`### ${clean(r.promise)}`,
+		clean(r.intro),
+		r.benefits.map((b) => `- ${clean(b)}`).join('\n'),
+		clean(r.proof),
+		clean(r.expectations),
+		`**${clean(r.cta)}**`,
+		`*${t.rewriteNote}*`
+	]
+		.filter(Boolean)
+		.join('\n\n');
+}
 
 /** «3 hallazgos, 1 grave» — el recuento, que es un hecho y no un juicio. */
 function countLine(tally: Tally): string {
@@ -94,8 +119,18 @@ function countLine(tally: Tally): string {
 	return parts.join(', ');
 }
 
-export function toMarkdown({ site, snapshot, m, items, tally, diagnosis }: ReportInput): string {
-	const good = strengths(snapshot, m);
+export function toMarkdown({
+	site,
+	snapshot,
+	m,
+	items,
+	tally,
+	diagnosis,
+	aboutStrengths,
+	rewrite,
+	aboutStatus
+}: ReportInput): string {
+	const good = [...strengths(snapshot, m), ...aboutStrengths];
 
 	/**
 	 * Un hallazgo: qué pasa, cuánto pesa, la prueba y el arreglo. Es el único
@@ -121,7 +156,7 @@ export function toMarkdown({ site, snapshot, m, items, tally, diagnosis }: Repor
 		//     empezaba con un número a pelo, que además es el preheader de Gmail.
 		[
 			`Esta es la auditoría completa de **${site}**, la que te prometí cuando dejaste tu correo.`,
-			`Es la misma que viste en pantalla, con ${items.length === 1 ? 'el hallazgo' : `los ${items.length} hallazgos`} ${items.length === 1 ? 'abierto' : 'abiertos'} y el arreglo de cada uno escrito. Empieza igual, así que puedes bajar directo a **Qué está mal**.`,
+			`Es la misma que viste en pantalla, con ${items.length === 1 ? 'el hallazgo' : `los ${items.length} hallazgos`} ${items.length === 1 ? 'abierto' : 'abiertos'} y el arreglo de cada uno escrito${rewrite ? `, y después de los hallazgos tu «Acerca de» reescrito entero` : ''}. Empieza igual, así que puedes bajar directo a **Qué está mal**.`,
 			`Una cosa antes: lo que va marcado como **${LABEL.oportunidad}** no es un fallo. Son cosas que no hace ni la competencia que mejor va, y por eso están libres.`
 		].join('\n\n'),
 
@@ -134,13 +169,20 @@ export function toMarkdown({ site, snapshot, m, items, tally, diagnosis }: Repor
 
 		clean(diagnosis?.veredicto),
 
+		diagnosis ? '' : `*${t.unreadIssues}*`,
+
 		// Por dimensión, un recuento y nada más: ni barras ni notas, porque cualquier
 		// número aquí volvería a ser el agregado que se quitó.
 		[
 			...(Object.keys(DIMENSIONS) as Dimension[]).map((d) => {
 				const { total, worst } = tally.byDimension[d];
-				if (!total) return `- **${DIMENSIONS[d]}** — nada que señalar`;
-				return `- **${DIMENSIONS[d]}** — ${total} ${total === 1 ? 'hallazgo' : 'hallazgos'}${worst ? `, el peor ${LABEL[worst].toLowerCase()}` : ''}`;
+				// What was looked at goes beside the count: «nada que señalar» means
+				// nothing unless it says where nothing was found.
+				const scope = ` *(${t.dimensionScope[d]})*`;
+				if (d === 'acerca' && aboutStatus === 'unread') return `- **${DIMENSIONS[d]}** — ${t.aboutUnread}`;
+				if (d === 'acerca' && aboutStatus === 'failed' && !total) return `- **${DIMENSIONS[d]}** — ${t.aboutFailed}`;
+				if (!total) return `- **${DIMENSIONS[d]}**${scope} — nada que señalar`;
+				return `- **${DIMENSIONS[d]}**${scope} — ${total} ${total === 1 ? 'hallazgo' : 'hallazgos'}${worst ? `, el peor ${LABEL[worst].toLowerCase()}` : ''}`;
 			}),
 			'',
 			`*${t.stateNote}*`
@@ -195,8 +237,14 @@ export function toMarkdown({ site, snapshot, m, items, tally, diagnosis }: Repor
 				: 'Nada que señalar. No es habitual.'
 		),
 
+		// --- The About page rewritten: what the old About tool delivered, kept whole ---
+		rewrite ? section(t.labelRewrite, renderRewrite(rewrite)) : '',
+
 		// --- Lo que ya está bien: saber qué no tocar vale tanto como saber qué tocar ---
 		good.length ? section('Qué está bien', good.map((g) => `- ${clean(g)}`).join('\n')) : '',
+
+		// --- The half no outside audit can judge, said instead of skipped ---
+		section(t.labelBlind, t.blindSpots.map((b) => `- ${b}`).join('\n')),
 
 		// --- Y lo único que se recuerda al cerrar el correo ---
 		items.length

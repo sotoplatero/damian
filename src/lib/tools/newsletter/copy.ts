@@ -49,15 +49,55 @@ export const copy = {
 	labelFirst: 'El primero de {total}',
 	labelFix: 'Cómo se arregla',
 
+	/*
+	 * What each area covers, printed beside its count. This is what makes the
+	 * audit read as complete: «Promesa — nada que señalar» means nothing unless
+	 * it says what was looked at. Keep it true to RULES in rules.ts and to the
+	 * About criteria in about.ts: a scope that names something no rule or pass
+	 * looks at is a lie with a tick next to it.
+	 */
+	dimensionScope: {
+		promesa: 'nombre, subtítulo, frecuencia declarada, remitente, descripción en Google',
+		acerca: 'de qué va, para quién, qué gana, por qué creerte, qué llega y cada cuánto',
+		prueba: 'biografía, foto, testimonios, recomendaciones, lo que se lee sin pagar',
+		constancia: 'ritmo de publicación, huecos, último envío, longitud',
+		contenido: 'los números enteros, títulos, subtítulos, imágenes, interacción',
+		conversion: 'botones, llamadas dentro de los posts, logo, color, secciones, buscadores'
+	},
+
+	/*
+	 * What no audit from outside can see. Said out loud instead of skipped:
+	 * the reader should know which half of their newsletter this did NOT judge.
+	 * The welcome email is the one the research cites most after the About page.
+	 */
+	labelBlind: 'Lo que desde fuera no se ve',
+	blindSpots: [
+		'El correo de bienvenida: es privado, y es lo más citado después del «Acerca de». Que diga qué llega y cada cuánto, enlace tus dos o tres mejores números y pida una respuesta.',
+		'Tus aperturas y tus clics.',
+		'De dónde llegan tus suscriptores, y qué posts los traen. Un post con muchos «me gusta» no es el que más suscriptores convierte.',
+		'Qué post tienes fijado en la portada.'
+	],
+	aboutUnread: 'Tu «Acerca de» no se ha podido leer, así que esta vez queda fuera.',
+	aboutFailed: 'Tu «Acerca de» se ha leído pero esta vez no se ha podido juzgar.',
+	/* When the model pass failed and only the measured half stands. */
+	unreadIssues:
+		'Esta vez no he podido leer tus números enteros: lo de abajo es solo lo que se mide. «Nada que señalar» en contenido quiere decir que no lo he leído, no que esté bien.',
+
+	/* The About rewrite, a section of the emailed report. */
+	labelRewrite: 'Tu «Acerca de», reescrito',
+	rewriteNote:
+		'No lo pegues tal cual: léelo en voz alta y cambia dos frases para que suene a ti. Los corchetes son pruebas que tu página no enseñaba y que no me voy a inventar: ponlas tú.',
+
 	/* What stays covered. {rest} is how many. */
 	labelLocked: 'Los otros {rest}',
 
-	/* The gate. {rest} and {quickWins} are numbers. */
+	/* The gate. {rest} and {quickWins} are numbers; {about} is `gateAbout` or nothing. */
+	gateAbout: ', y tu «Acerca de» reescrito entero, listo para pegar',
 	gateTitle: 'Con su arreglo escrito, uno por uno',
 	gateBody:
-		'Te mando la auditoría entera por correo: los {rest} hallazgos que quedan, cada uno con la cita de dónde lo he visto y el arreglo escrito. {quickWins} se hacen hoy mismo.',
+		'Te mando la auditoría entera por correo: los {rest} hallazgos que quedan, cada uno con la cita de dónde lo he visto y el arreglo escrito{about}. {quickWins} se hacen hoy mismo.',
 	gateBodyClean:
-		'No he encontrado nada más, y eso ya es raro. Te mando la auditoría entera de todas formas, con lo que sí se puede afilar escrito y listo para pegar. Dame tu correo.',
+		'No he encontrado nada más, y eso ya es raro. Te mando la auditoría entera de todas formas{about}. Dame tu correo.',
 	gatePlaceholder: 'tu@email.com',
 	gateButton: 'Mándamelo',
 	gateSending: 'Enviando...',

@@ -31,9 +31,9 @@ to: `src/lib/paraglide/` was written by a Vite plugin and gitignored, so a clean
 reported errors that weren't real. **Paraglide was removed in August 2026** and with it that
 whole trap — see Language below.
 
-Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`,
+Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`, `src/lib/tools/newsletter/*` (rules and the About pass), `src/lib/archive-api.ts`,
 `src/lib/tools/actionable/*`, `src/lib/resources/*`, `src/lib/publication.ts`, `src/lib/gap.ts`, the `_preloads` parser and the archive walk with `fetch` mocked.
-**209 tests in 19 files** as of 21 October 2026 (the archive analysis and its pitch joined; the postcard's and `7-frameworks`' tests left); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
+**233 tests in 22 files** as of 7 December 2026 (the archive-API shape reader and the newsletter audit's rules and About pass joined); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
 
 **`pnpm eval:actionable` is not a test and must never become one.** It judges twenty
 real pages with a real model over the real internet: it costs money and minutes.
@@ -135,12 +135,11 @@ Every tool under `src/routes/tool/*` is reachable by URL; only the ones in
 
 | Tool | State |
 |---|---|
-| `substack-about` | Listed. Rewrites a publication's "About" page. |
 | `archive` | Listed. Downloads **somebody else's** whole archive as a zip. The only tool whose deliverable is a file served in the response, the only one with no free step, and the only one limited to one per address. See below. |
 | `actionable` | **Listed as beta** (October 2026). Judges an article, plans a tool, builds it behind a signed link. The generated tools live at `/tool/actionable/<token>`. See below. |
 | `10-post-types` | **Live by URL, unlisted** since October 2026. Kept alive because the skill calls it. |
 | `repurpose` | Listed. Built on the site theme. |
-| `newsletter` | **Live by URL, unlisted.** Built on the site theme; pulled from the home page while the judgement half is reworked. See below. |
+| `newsletter` | **Listed** since December 2026, as «Audita tu newsletter entera». Audits a whole Substack from what it shows publicly: homepage, About page (judged and rewritten), the latest issues. Absorbed `substack-about`, whose addresses 308 here. See below. |
 | Cartel | **Listed, and not in this repo.** A sentence in, an image out. It is its own Next app (`projects/imaginer`, `github.com/sotoplatero/imaginer`) at `cartel.damiansoto.me`, so its `href` in the list is absolute — the only one. Asks for no address. `CommandPalette` navigates to an absolute `href` with `location`, because `goto` refuses another origin. |
 
 `lyra`, `uuid-generator` and `character-counter` were removed; `postcard` in October 2026
@@ -162,7 +161,7 @@ actually engages with, the ten hook types and the other enumerable material, the
 candidate tool (rewrite the hook of a post that flopped), what was ruled out and why,
 and the two arguments against building it at all. Read it before starting that tool.
 
-`10-post-types`, `repurpose`, `substack-about` and `newsletter` follow the same shape:
+`10-post-types`, `repurpose` and `newsletter` follow the same shape:
 **something in → free preview on screen → full result emailed in exchange for the address.**
 The expensive half never reaches the browser.
 
@@ -540,8 +539,47 @@ and enumerates ten rules. A label changes when the page isn't what you thought. 
 changes because the judgment disagreed with you. Measuring coverage against a target
 until the target is hit is the exact mistake `/tool/newsletter` already made.
 
-**`/tool/newsletter`** audits a Substack from what it shows publicly. **Unlisted while the
-judgement half is reworked.**
+**`/tool/newsletter`** audits a whole Substack from what it shows publicly. **Listed since
+December 2026**, when it absorbed the About tool (`/tool/substack-about`, which now 308s here,
+page and API both, so old skill installs keep working).
+
+**What «complete» means here, and it is enforced, not claimed:**
+
+- **Six areas** (`DIMENSIONS` in `rules.ts`): promesa, acerca, prueba, constancia, contenido,
+  conversión. Each prints WHAT IT COVERS beside its count (`dimensionScope` in `copy.ts`), so
+  «nada que señalar» says where nothing was found. Keep that scope true to the rules: a scope
+  naming something no rule looks at is a lie with a tick next to it.
+- **What wasn't judged is said, never shown as clean.** `aboutStatus` is `judged`, `unread` or
+  `failed`; when the main model pass fails (`diagnosis: null`) the report says only the
+  measured half stands. Measured while building it: with the model down, the first draft
+  printed «Acerca de — nada que señalar» for a page nobody had read.
+- **What no outside audit can see** (welcome email, opens, subscriber sources, the pinned
+  post) is its own section, `blindSpots`. The welcome email is the most-cited surface after
+  the About page in the research, so the section says what it should contain.
+
+**The research behind it** (December 2026, 18 sources published on Substack: Mike Thomson's
+audit of ten small Substacks, Nate Silver's of the top 25 in US politics, Write • Build •
+Scale's live audits, Iván López, Toni Herrera, Veronica Llorca-Smith, Substack's own guides).
+It entered three ways, and only where several sources agreed AND it can be judged from outside:
+
+- **Measured rules**, each calibrated on eight live publications before writing it:
+  `sin-frecuencia` (8 of 18 sources; Thomson found 6 of 10 never state it; 7 of our 8 do),
+  `acerca-vacio`, `sin-foto-autor` (8 of 8 have one), `posts-sin-imagen` (Substack measured ~2×
+  likes with a preview image; kloshletter, a daily digest, uses none, hence `leve`).
+  **`statesFrequency` must not read a price as a rhythm**: «$6 per month» on honest-broker's
+  About silenced the first version.
+- **`WHERE_TO_LOOK` in `prompt.ts`: places, not questions.** The open channel gets five zones
+  the sources agree on and the explicit right to find nothing in any of them. Not a yes/no per
+  item — that was tried and found three of ten real findings.
+- **The About pass** (`about.ts`), a second model call in parallel: five fixed criteria (the
+  one place a fixed list is right — every cold visitor asks an About page the same five
+  questions), a `flojo` criterion must quote the page and the quote is verified like every
+  other, and the rewrite goes in the mail. An empty About page is one measured finding, not
+  five «falta».
+
+**Not adopted, on purpose:** SEO fields, titles over 60 characters and the default subscribe
+button stay non-defects (only 1–2 sources ask for them, with no data; our calibration says
+everyone does them). Welcome-page headline texts are empty in 5 of 5 publications measured.
 
 There is a **reference audit** — a hand-written audit of one real publication against real
 data — that the report is measured against. It is **deliberately not in this repo**: it names
@@ -626,10 +664,16 @@ and the older `/author/...` ones, are printed on cards already shared, so both c
 still in use:
 
 - `src/lib/server/substack-archive.ts` is the one module that walks a publication, now for
-  `/tool/archive`. It walks `/api/v1/archive` to exhaustion and falls back to `/feed`. Two
-  measured facts drive it, both in its header comment: `limit` maxes out at **50**, and
-  **`offset=0` returns at most 23 posts whatever `limit` says**, so the walk advances by
-  `offset += received.length` — advancing by page size silently skips 27 posts with no error.
+  `/tool/archive`. It walks `/api/v1/archive` to exhaustion and falls back to `/feed`.
+  **The endpoint changed shape in December 2026**: it now answers `{ posts, nextCursor }`,
+  caps `limit` at 25, rejects `offset` with a 400, and pages with `?cursor=`. Every reader
+  assumed an array, so the audit, the archive tool, the home's latest issues and the skill's
+  `archivo.mjs` all went blind at once without failing loudly. **`readArchivePage` in
+  `src/lib/archive-api.ts` reads both shapes and is the only place allowed to**; the walk
+  follows the cursor when it comes and the old offset when it doesn't. Under the old shape,
+  `offset=0` returned at most 23 posts, hence `offset += received.length`. Measured on the new
+  one: honest-broker.com, 1373 posts in 55 pages, no duplicate — twice the requests it used to
+  take, which matters for `start`'s 60 s limit and for 429s.
 - **Imported archives lie about dates.** **435 of The Honest Broker's 1330 posts are dated
   `2000-01-01`**, and `first_post_date` lies on two of the three reference publications.
   Anything with a shape in time is floored at `created_at`.
@@ -663,7 +707,7 @@ else's terminal. It installs with `npx skills add https://damiansoto.me/skill`.
 `claude skill`. Installing from a URL is `npx skills add`, or the zip by hand.
 
 **IT DOES NOT REIMPLEMENT THE TOOLS. IT CALLS THEM.** `scripts/damiansoto.mjs` is an HTTP
-client of `/tool/repurpose`, `/tool/10-post-types` and `/tool/substack-about/api` — the same
+client of `/tool/repurpose`, `/tool/10-post-types` and `/tool/newsletter` — the same
 two-step protocol `src/lib/tools/client.ts` speaks from the browser. **So the email gate stays
 exactly where it was**: the free step prints in the terminal, `unlock` takes the address,
 subscribes it and mails the other half. The paid half never reaches the terminal, because

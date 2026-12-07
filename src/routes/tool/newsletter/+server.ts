@@ -27,6 +27,16 @@ import {
 	type Audited
 } from '$lib/tools/newsletter/prompt';
 import { toMarkdown } from '$lib/tools/newsletter/report';
+import {
+	aboutFindings,
+	aboutInput,
+	aboutPrompt,
+	aboutSchema,
+	usableRewrite,
+	type AboutJudged,
+	type AboutRewrite,
+	type AboutPass
+} from '$lib/tools/newsletter/about';
 
 /**
  * Audita una newsletter de Substack por lo que enseña desde fuera.
@@ -74,7 +84,20 @@ type Audit = {
 	items: AuditItem[];
 	tally: Tally;
 	diagnosis: { veredicto: string; loQueSeEntiende: string; paraQuien: string } | null;
+	/** What the About pass found right, said with what it saw. */
+	aboutStrengths: string[];
+	/**
+	 * Whether the About page was judged. `failed` and `unread` must not read as
+	 * «nothing to flag»: an audit that calls complete what it never looked at
+	 * is the one lie this tool can't afford.
+	 */
+	aboutStatus: AboutPass;
+	/** The About page rewritten, or null if the page couldn't be read or the pass failed. */
+	rewrite: AboutRewrite | null;
 };
+
+/** The About pass writes a rewrite as well as five verdicts: it needs room. */
+const ABOUT_OUTPUT = 5000;
 
 /**
  * La auditoría completa: descarga, mide, corre las reglas y le da al modelo los
@@ -93,14 +116,42 @@ async function auditFor(url: string): Promise<Audit> {
 
 	const { input, haystack } = auditMessage(snapshot, m, measured, bodies);
 
-	const audited = await askJson<Audited>({
-		model: MODEL,
-		instructions: auditPrompt(),
-		input,
-		schema: auditSchema(),
-		maxOutputTokens: MAX_OUTPUT,
-		tag: 'tool/newsletter'
-	});
+	// Two calls, in parallel, so the About page costs no extra wall-clock time.
+	// The About pass is skipped only when the page couldn't be READ — an empty
+	// About page still gets one written for it from the homepage material.
+	const [audited, judgedAbout] = await Promise.all([
+		askJson<Audited>({
+			model: MODEL,
+			instructions: auditPrompt(),
+			input,
+			schema: auditSchema(),
+			maxOutputTokens: MAX_OUTPUT,
+			tag: 'tool/newsletter'
+		}),
+		snapshot.aboutRead
+			? askJson<AboutJudged>({
+					model: MODEL,
+					instructions: aboutPrompt(),
+					input: aboutInput(snapshot),
+					schema: aboutSchema(),
+					maxOutputTokens: ABOUT_OUTPUT,
+					tag: 'tool/newsletter/about'
+				}).catch((error) => {
+					// The About section is lost, not the audit.
+					console.error('[tool/newsletter] about pass failed:', error);
+					return null;
+				})
+			: Promise.resolve(null)
+	]);
+
+	// An empty About page is already one measured finding (`acerca-vacio`); its
+	// five «falta» criteria would say the same thing five times.
+	const about = snapshot.aboutText.trim()
+		? aboutFindings(judgedAbout, snapshot.aboutText)
+		: { items: [], strengths: [], dropped: [] };
+	if (about.dropped.length) {
+		console.warn(`[tool/newsletter] ${about.dropped.length} criterios del Acerca de descartados:`, about.dropped);
+	}
 
 	// El candado: lo que no se puede citar contra el original no entra.
 	const { items: open, dropped } = openFindings(audited?.hallazgos, haystack);
@@ -110,7 +161,7 @@ async function auditFor(url: string): Promise<Audit> {
 		console.warn(`[tool/newsletter] ${dropped.length} hallazgos descartados:`, dropped);
 	}
 
-	const items = [...measured, ...open].sort(bySeverity);
+	const items = [...measured, ...about.items, ...open].sort(bySeverity);
 
 	return {
 		site: new URL(snapshot.url).hostname.replace(/^www\./, ''),
@@ -124,7 +175,10 @@ async function auditFor(url: string): Promise<Audit> {
 					loQueSeEntiende: audited.loQueSeEntiende,
 					paraQuien: audited.paraQuien
 				}
-			: null
+			: null,
+		aboutStrengths: about.strengths,
+		aboutStatus: !snapshot.aboutRead ? 'unread' : judgedAbout ? 'judged' : 'failed',
+		rewrite: usableRewrite(judgedAbout?.rewrite)
 	};
 }
 
@@ -182,7 +236,11 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 				first: first ?? null,
 				// De los que quedan solo viajan gravedad y dimensión: suficiente para
 				// decir cuántos son y de qué tipo, y no se filtra ni un hallazgo.
-				locked: rest.map((i) => ({ severity: i.severity, dimension: i.dimension }))
+				locked: rest.map((i) => ({ severity: i.severity, dimension: i.dimension })),
+				// Whether the mail will carry a rewritten About page, so the gate only
+				// promises what is already in the cache.
+				hasRewrite: !!audit.rewrite,
+				aboutStatus: audit.aboutStatus
 			});
 		}
 
@@ -216,7 +274,10 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 				m: audit.m,
 				items: audit.items,
 				tally: audit.tally,
-				diagnosis: audit.diagnosis
+				diagnosis: audit.diagnosis,
+				aboutStrengths: audit.aboutStrengths,
+				aboutStatus: audit.aboutStatus,
+				rewrite: audit.rewrite
 			});
 
 			try {

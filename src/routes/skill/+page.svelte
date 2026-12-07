@@ -49,7 +49,7 @@
 
 <PageMeta
 	title="El skill de mis herramientas — Damian Soto"
-	description="Mis herramientas dentro de tu Claude Code: distribuye un artículo en nueve notas, saca diez posts de una idea, reescribe el Acerca de de tu Substack y baja el archivo de una newsletter."
+	description="Mis herramientas dentro de tu Claude Code: distribuye un artículo en nueve notas, saca diez posts de una idea, audita tu Substack entero y baja el archivo de una newsletter."
 />
 
 <section class="screen-center">
@@ -120,9 +120,9 @@
 				</p>
 			</li>
 			<li class="box">
-				<p class="box-title">Reescribir el «Acerca de» de tu Substack</p>
+				<p class="box-title">Auditar tu Substack entero</p>
 				<p class="box-text mt-1">
-					Cinco criterios con su cita literal, y después la versión nueva entera.
+					Portada, «Acerca de» y números, cada hallazgo con su cita. Y el «Acerca de» reescrito.
 				</p>
 			</li>
 			<li class="box">

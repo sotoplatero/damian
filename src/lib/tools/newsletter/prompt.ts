@@ -36,6 +36,8 @@ hacer, no para describir lo que se ve. Directo, concreto, y sin regañar por reg
 /** Cuánto texto de cada número se manda, y cuánto en total. */
 const CHARS_PER_ISSUE = 9000;
 const CHARS_TOTAL = 50000;
+/** The About page goes as context only; the longest measured runs ~9.400 characters. */
+const ABOUT_CHARS = 6000;
 
 const GUARDRAILS = `## LO QUE NO HACES
 
@@ -68,6 +70,40 @@ const RUBRIC = `## CÓMO SE GRADÚA
 
 Si dudas entre dos niveles, elige el más bajo. Un informe con un grave falso vale menos que
 uno sin graves: el que lo lee deja de creerse el resto.`;
+
+/**
+ * Where the people who audit Substacks for a living look (December 2026 research:
+ * 18 sources published on Substack, among them Mike Thomson's audit of ten small
+ * publications, Nate Silver's of the top 25 in US politics, two live audits by
+ * Write • Build • Scale, and Substack's own guides).
+ *
+ * THESE ARE PLACES, NOT QUESTIONS, and that distinction is the whole point. A
+ * yes/no per item was tried in this file and removed: it pushed the model to rule
+ * on every item and found three of ten real findings (see `rules.ts`). So: only
+ * what several sources agree on, only what can be judged from the material, and
+ * the explicit right to find nothing. Whatever is countable is already a measured
+ * rule and is not repeated here.
+ */
+const WHERE_TO_LOOK = `## DÓNDE MIRAN LOS QUE AUDITAN NEWSLETTERS
+
+Son zonas, no una lista que rellenar. Si en una no hay nada, no digas nada de ella.
+
+- **La promesa en diez segundos.** Con el nombre y el subtítulo, ¿un desconocido puede
+  completar «es una newsletter sobre ___ para ___»? El fallo más repetido en las auditorías
+  publicadas no es la escritura: es que no se dice para quién es.
+- **Una sola identidad.** El mismo nombre de publicación, de autor y de remitente en todas
+  partes. Tres nombres distintos para lo mismo hacen dudar.
+- **Títulos que se entienden antes que títulos ingeniosos.** El título es el asunto del
+  correo y el subtítulo es la línea de vista previa: un subtítulo que repite el título
+  desperdicia esa línea.
+- **El lector que llega nuevo a un número.** Si cada número da por hecho que llevas meses
+  leyendo, quien llega desde un enlace compartido no sabe dónde está ni por qué suscribirse.
+- **El puente a pago, si hay pago.** Qué se lleva el que paga que no se lleve el que no, y
+  si los números gratis dejan ver alguna vez lo que hay detrás del muro. «Posts exclusivos»
+  no es un beneficio.
+
+El «Acerca de» lo juzga otra pasada con sus propios criterios y lo reescribe entero: úsalo
+para entender de qué va y para quién, pero **no hagas hallazgos sobre el «Acerca de»**.`;
 
 /** El esquema estricto no admite campos opcionales, así que todo va requerido. */
 function strictObject(properties: Record<string, unknown>) {
@@ -121,6 +157,8 @@ un informe flojo.
 Y la vara de medir de cada hallazgo es una sola: **¿esto le sirve de algo a quien escribe
 esta newsletter?** No si es cierto, no si es listo: si al leerlo va a cambiar algo mañana.
 Lo que no pase ese filtro, fuera.
+
+${WHERE_TO_LOOK}
 
 ## ANTES DE LLAMARLO FALLO, PREGÚNTATE SI TIENE UN MOTIVO
 
@@ -282,6 +320,12 @@ ${links.join('\n\n') || '(no se han podido leer)'}
 - Recomendaciones visibles en portada: ${snapshot.showRecsOnHomepage ? 'sí' : 'no'}
 - Insignia de Substack: ${snapshot.rankingDetail || '(ninguna)'}
 - Suscriptores que publica: ${snapshot.subscriberCount ?? '(no los publica)'}
+- Plan de pago: ${snapshot.paymentsEnabled ? `activado${snapshot.freeTrial ? ', con prueba gratis' : ''}` : 'no'}
+- Programa de referidos (los lectores ganan algo por traer a otros): ${snapshot.referralsEnabled ? 'sí' : 'no'}
+
+## SU «ACERCA DE» (contexto: lo juzga otra pasada, no hagas hallazgos sobre él)
+
+${snapshot.aboutRead ? snapshot.aboutText.trim().slice(0, ABOUT_CHARS) || '(vacío)' : '(no se ha podido leer)'}
 
 ## MEDICIONES YA HECHAS (no las recalcules)
 
