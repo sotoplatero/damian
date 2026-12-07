@@ -42,6 +42,7 @@ export type ArchivePost = {
 
 import { get, readBody, decode, preloads, UnreadableError } from './substack';
 import { originsForSlug } from '$lib/authors/slug';
+import { ARCHIVE_PAGE_MAX, readArchivePage } from '$lib/archive-api';
 
 export { UnreadableError };
 
@@ -60,18 +61,23 @@ export { UnreadableError };
  *    with no error and nothing to notice.
  *  - The archive really does reach the end: 1330 posts in 29 requests on
  *    www.honest-broker.com, with no duplicate.
+ *
+ * ALL OF THE ABOVE IS THE OLD ENDPOINT. Since December 2026 it pages by cursor,
+ * caps `limit` at 25 and rejects `offset`: see `$lib/archive-api.ts`. The walk
+ * reads both, because Substack has already changed this once without notice.
+ * The same honest-broker archive is now 1373 posts in 55 requests.
  * ─────────────────────────────────────────────────────────────────────────
  */
 
-/** The maximum the endpoint accepts. More than this returns 400. */
-export const PAGE_SIZE = 50;
+/** The maximum the current endpoint accepts (the old one took 50). */
+export const PAGE_SIZE = ARCHIVE_PAGE_MAX;
 /**
- * Cap on requests per publication. The deepest archive measured spent 29, so
- * there's plenty of margin; this only exists to stop a huge archive from
+ * Cap on requests per publication. The deepest archive measured spent 55 at 25
+ * a page, so there's margin; this only exists to stop a huge archive from
  * hanging the function. If it's ever touched, the card MUST say so instead
  * of pretending that's the whole archive.
  */
-export const MAX_PAGES = 50;
+export const MAX_PAGES = 100;
 /**
  * Wait between pages. This is someone else's server and it didn't ask for
  * this: sequential and spaced out. In parallel it would be faster and it
@@ -309,7 +315,10 @@ export async function walkArchive(
 ): Promise<{ posts: ArchivePost[]; truncated: boolean }> {
 	const posts: ArchivePost[] = [];
 	const seen = new Set<string>();
+	// One of the two is used, depending on the shape the first page comes back in
+	// (`archive-api.ts`). The first request carries neither, which both shapes accept.
 	let offset = 0;
+	let cursor: string | null = null;
 
 	for (let page = 0; page < MAX_PAGES; page++) {
 		if (page > 0) await sleep(spacingMs);
@@ -317,22 +326,25 @@ export async function walkArchive(
 		const url = new URL('/api/v1/archive', origin);
 		url.searchParams.set('sort', 'new');
 		url.searchParams.set('limit', String(PAGE_SIZE));
-		url.searchParams.set('offset', String(offset));
+		if (cursor) url.searchParams.set('cursor', cursor);
+		else if (offset) url.searchParams.set('offset', String(offset));
 
 		const response = await get(url, 'application/json');
 		if (!response.ok) throw new UnreadableError('blocked');
 
-		let batch: unknown;
+		let payload: unknown;
 		try {
-			batch = JSON.parse(await readBody(response));
+			payload = JSON.parse(await readBody(response));
 		} catch {
 			throw new UnreadableError('blocked');
 		}
-		// When an invalid `limit` is passed it answers an object with `errors`.
-		if (!Array.isArray(batch)) throw new UnreadableError('blocked');
-		if (batch.length === 0) return { posts, truncated: false };
+		// An invalid parameter answers an object with `errors`, which is not a page.
+		const batch = readArchivePage(payload);
+		if (!batch) throw new UnreadableError('blocked');
+		if (batch.posts.length === 0) return { posts, truncated: false };
 
-		for (const raw of batch) {
+		const before = posts.length;
+		for (const raw of batch.posts) {
 			const post = readArchivePost(raw);
 			if (!post) continue;
 			// A post with no slug can't be linked to, but it would still be
@@ -346,8 +358,15 @@ export async function walkArchive(
 			posts.push(post);
 		}
 
-		// By what was received, not by PAGE_SIZE. See the header comment.
-		offset += batch.length;
+		if (batch.paging === 'cursor') {
+			// The last page says so with a null cursor. A page that added nothing
+			// new means the cursor stopped moving: stop rather than loop to the cap.
+			if (!batch.nextCursor || posts.length === before) return { posts, truncated: false };
+			cursor = batch.nextCursor;
+		} else {
+			// By what was received, not by PAGE_SIZE. See the header comment.
+			offset += batch.posts.length;
+		}
 	}
 
 	return { posts, truncated: true };

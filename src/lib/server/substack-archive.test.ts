@@ -45,6 +45,37 @@ describe('walkArchive', () => {
 		expect(vi.mocked(get).mock.calls[1][0].searchParams.get('offset')).toBe('23');
 	});
 
+	it('follows the cursor of the current endpoint and never sends an offset', async () => {
+		// Since December 2026: `{ posts, nextCursor }`, and `offset` is a 400.
+		vi.mocked(get)
+			.mockResolvedValueOnce(jsonResponse({ posts: [fakePost(1), fakePost(2)], nextCursor: 'c1' }))
+			.mockResolvedValueOnce(jsonResponse({ posts: [fakePost(3)], nextCursor: null }));
+
+		const { posts, truncated } = await walkArchive('https://x.substack.com', 0);
+
+		expect(posts.map((p) => p.slug)).toEqual(['post-1', 'post-2', 'post-3']);
+		expect(truncated).toBe(false);
+		const second = vi.mocked(get).mock.calls[1][0].searchParams;
+		expect(second.get('cursor')).toBe('c1');
+		expect(second.get('offset')).toBeNull();
+		expect(vi.mocked(get)).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops when the cursor stops bringing anything new', async () => {
+		vi.mocked(get).mockImplementation(() =>
+			Promise.resolve(jsonResponse({ posts: [fakePost(1)], nextCursor: 'same' }))
+		);
+		const { posts, truncated } = await walkArchive('https://x.substack.com', 0);
+		expect(posts).toHaveLength(1);
+		expect(truncated).toBe(false);
+		expect(vi.mocked(get)).toHaveBeenCalledTimes(2);
+	});
+
+	it('refuses an error answer instead of calling the archive empty', async () => {
+		vi.mocked(get).mockResolvedValueOnce(jsonResponse({ errors: [{ param: 'limit' }] }));
+		await expect(walkArchive('https://x.substack.com', 0)).rejects.toThrow();
+	});
+
 	it('drops duplicates by slug', async () => {
 		vi.mocked(get)
 			.mockResolvedValueOnce(jsonResponse([fakePost(1), fakePost(2)]))

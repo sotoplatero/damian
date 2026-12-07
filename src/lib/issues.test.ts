@@ -10,6 +10,10 @@ const post = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('toIssues', () => {
+	it('reads the endpoint’s current `{ posts, nextCursor }` shape', () => {
+		expect(toIssues({ posts: [post()], nextCursor: 'x' })).toHaveLength(1);
+	});
+
 	it('keeps title, url and the date only', () => {
 		expect(toIssues([post()])).toEqual([
 			{

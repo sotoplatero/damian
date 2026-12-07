@@ -39,8 +39,10 @@ import { join } from 'node:path';
 const UA =
 	'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-const PAGE_SIZE = 50;
-const MAX_PAGES = 60;
+// Desde diciembre de 2026 el endpoint pagina por cursor, acepta como mucho 25 y
+// rechaza `offset`. Ver `src/lib/archive-api.ts` en el sitio: aquí se leen las dos formas.
+const PAGE_SIZE = 25;
+const MAX_PAGES = 120;
 /** Entre páginas del índice y entre cuerpos. Es el servidor de otro y no ha pedido nada de esto. */
 const PAGE_SPACING_MS = 300;
 const BODY_SPACING_MS = 100;
@@ -199,6 +201,7 @@ async function walkArchive(origin) {
 	const posts = [];
 	const seen = new Set();
 	let offset = 0;
+	let cursor = null;
 
 	for (let page = 0; page < MAX_PAGES; page++) {
 		if (page > 0) await sleep(PAGE_SPACING_MS);
@@ -206,7 +209,8 @@ async function walkArchive(origin) {
 		const url = new URL('/api/v1/archive', origin);
 		url.searchParams.set('sort', 'new');
 		url.searchParams.set('limit', String(PAGE_SIZE));
-		url.searchParams.set('offset', String(offset));
+		if (cursor) url.searchParams.set('cursor', cursor);
+		else if (offset) url.searchParams.set('offset', String(offset));
 
 		const response = await get(url, 'application/json');
 		if (!response.ok) fail(`El archivo contestó ${response.status}. Prueba dentro de un rato.`);
@@ -218,10 +222,14 @@ async function walkArchive(origin) {
 			fail('El archivo contestó algo que no es JSON.');
 		}
 		// Con un `limit` inválido contesta un objeto con `errors`.
-		if (!Array.isArray(batch)) fail('El archivo contestó una forma que no esperaba.');
-		if (batch.length === 0) return { posts, truncated: false };
+		// La forma vieja era un array; la nueva, `{ posts, nextCursor }`.
+		const paged = !Array.isArray(batch) && batch && Array.isArray(batch.posts);
+		const entries = Array.isArray(batch) ? batch : paged ? batch.posts : null;
+		if (!entries) fail('El archivo contestó una forma que no esperaba.');
+		if (entries.length === 0) return { posts, truncated: false };
 
-		for (const raw of batch) {
+		const before = posts.length;
+		for (const raw of entries) {
 			const post = readPost(raw);
 			// Un post sin slug no se puede enlazar y, peor, chocaría con cualquier
 			// otro sin slug en `seen` y se perdería en silencio. Fuera del todo.
@@ -231,8 +239,14 @@ async function walkArchive(origin) {
 		}
 
 		process.stdout.write(`\r  índice: ${posts.length} posts`);
-		// Por lo recibido, no por PAGE_SIZE. Ver la cabecera.
-		offset += batch.length;
+		if (paged) {
+			// Sin cursor es la última página; sin nada nuevo, el cursor se ha atascado.
+			if (!batch.nextCursor || posts.length === before) return { posts, truncated: false };
+			cursor = batch.nextCursor;
+		} else {
+			// Por lo recibido, no por PAGE_SIZE. Ver la cabecera.
+			offset += entries.length;
+		}
 	}
 
 	return { posts, truncated: true };

@@ -9,6 +9,8 @@
  * shapes what Substack's `/api/v1/archive` returns. Anything that does not look
  * like a post is dropped rather than rendered half-filled.
  */
+import { readArchivePage } from './archive-api';
+
 export type Issue = {
 	title: string;
 	url: string;
@@ -19,9 +21,11 @@ export type Issue = {
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 export function toIssues(payload: unknown, limit = 3): Issue[] {
-	if (!Array.isArray(payload)) return [];
+	// Either shape of the endpoint; see `archive-api.ts`.
+	const page = readArchivePage(payload);
+	if (!page) return [];
 	const issues: Issue[] = [];
-	for (const entry of payload) {
+	for (const entry of page.posts) {
 		if (issues.length >= limit) break;
 		if (!entry || typeof entry !== 'object') continue;
 		const post = entry as Record<string, unknown>;
