@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { tools } from '$lib/tools/list';
-	import { resources, resourceHref } from '$lib/resources/list';
+	import { listedResources, resourceHref } from '$lib/resources/list';
 	import { PUBLICATION_URL, subscribeUrl } from '$lib/publication';
 	import { GAP_MIN, GAP_MAX, isGapRequestValid } from '$lib/gap';
 	import { shortDate } from '$lib/issues';
@@ -161,7 +161,7 @@
 				},
 				herramientas() {
 					console.table(
-						[...tools, ...resources.map((r) => ({ name: r.name, href: resourceHref(r) }))].map(
+						[...tools, ...listedResources.map((r) => ({ name: r.name, href: resourceHref(r) }))].map(
 							(item) => ({ herramienta: item.name, dónde: item.href })
 						)
 					);
@@ -182,7 +182,7 @@
 
 <PageMeta
 	title="Objeto Brillante — Damian Soto"
-	description="Herramientas gratis para tu Substack, hechas por una persona sola. Úsalas aquí con lo tuyo, y cada semana una nueva y cómo la hice."
+	description="Herramientas para tu Substack, hechas por una persona sola. Úsalas aquí con lo tuyo, y cada semana una nueva y cómo la hice."
 />
 
 <!--
@@ -194,7 +194,7 @@
 	<div class="wide">
 		<h1 id="hero-title" class="poster-title">Nadie va a construir la herramienta que te falta.</h1>
 		<p class="poster-lead">
-			Yo me construyo las mías. Aquí las tienes, gratis y funcionando, para tu Substack.
+			Yo me construyo las mías. Aquí las tienes, funcionando, para tu Substack.
 		</p>
 		<InlineForm
 			bind:value={heroEmail}
@@ -231,6 +231,7 @@
 						<h3 class="door-name">{tool.name}</h3>
 						<p class="door-give">
 							{tool.blurb}
+							{#if tool.figure}<span class="door-figure">{tool.figure}</span>{/if}
 							<span class="door-takes label"
 								>Metes <b>{tool.takes}</b>{#if !tool.capturesEmail}&nbsp;· sin correo{/if}{#if tool.beta}&nbsp;· beta{/if}</span
 							>
@@ -283,7 +284,7 @@
 			<p class="band-intro">Archivos para tu disco. Son tuyos aunque te borres mañana.</p>
 		</div>
 		<ul class="files">
-			{#each resources as resource, index (resource.slug)}
+			{#each listedResources as resource, index (resource.slug)}
 				<li>
 					<a href={resourceHref(resource)} class="file">
 						<span class="cover" class:is-signal={index % 2 === 1} aria-hidden="true">

@@ -10,14 +10,14 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { tools } from '$lib/tools/list';
-	import { resources, resourceHref } from '$lib/resources/list';
+	import { listedResources, resourceHref } from '$lib/resources/list';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	const items = [
 		{ label: 'Inicio', href: '/' },
 		...tools.map((tool) => ({ label: tool.name, href: tool.href })),
-		...resources.map((resource) => ({ label: resource.name, href: resourceHref(resource) })),
+		...listedResources.map((resource) => ({ label: resource.name, href: resourceHref(resource) })),
 		{ label: 'Colofón', href: '/colofon' }
 	];
 
@@ -101,6 +101,11 @@
 
 	function go(href: string) {
 		close();
+		// `goto` refuses anything off this origin, and one tool lives on a subdomain.
+		if (/^https?:\/\//.test(href)) {
+			window.location.href = href;
+			return;
+		}
 		goto(href);
 	}
 </script>
