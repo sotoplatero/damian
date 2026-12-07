@@ -86,7 +86,9 @@ export const copy = {
 	/* The About rewrite, a section of the emailed report. */
 	labelRewrite: 'Tu «Acerca de», reescrito',
 	rewriteNote:
-		'No lo pegues tal cual: léelo en voz alta y cambia dos frases para que suene a ti. Los corchetes son pruebas que tu página no enseñaba y que no me voy a inventar: ponlas tú.',
+		'No lo pegues tal cual: léelo en voz alta y cambia dos frases para que suene a ti.',
+	/** Appended to `rewriteNote` only when the rewrite carries a «[añade aquí…]». */
+	rewriteBrackets: 'Los corchetes son pruebas que tu página no enseñaba y que no me voy a inventar: ponlas tú.',
 
 	/* What stays covered. {rest} is how many. */
 	labelLocked: 'Los otros {rest}',

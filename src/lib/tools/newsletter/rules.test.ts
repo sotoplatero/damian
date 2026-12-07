@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runMeasured } from './rules';
 import { measure } from './checks';
 import { statesFrequency } from './frequency';
+import { auditMessage, auditSchema } from './prompt';
 import type { NewsletterPost, NewsletterSnapshot } from '$lib/server/newsletter';
 
 const ABOUT = 'Cada martes te mando una herramienta que he montado con IA en un negocio real.';
@@ -142,5 +143,55 @@ describe('posts-sin-imagen and sin-foto-autor', () => {
 	it('fires without an author photo', () => {
 		expect(fired(snapshot({ hasAuthorPhoto: false }))).toContain('sin-foto-autor');
 		expect(fired(snapshot({}))).not.toContain('sin-foto-autor');
+	});
+});
+
+function items(s: NewsletterSnapshot) {
+	return runMeasured({ snapshot: s, m: measure(s, Date.now()), bodies: [] });
+}
+
+const DAY = 86_400_000;
+/** Gaps of 3, 3 and 24 days: a median of 3 with a hole eight times as long. */
+const IRREGULAR = [0, 3, 6, 30].map((d, n) => post(n, { date: new Date(Date.now() - d * DAY).toISOString() }));
+
+describe('cadencia-irregular', () => {
+	it('asks for a rhythm when none is promised', () => {
+		const s = snapshot({ tagline: 'Ensayos', metaDescription: '', aboutText: 'Escribo ensayos.', posts: IRREGULAR });
+		const item = items(s).find((i) => i.rule === 'cadencia-irregular');
+		expect(item?.propuesta).toMatch(/^Elige un día fijo/);
+	});
+
+	it('points at the calendar when a rhythm is already promised, instead of asking for one', () => {
+		const item = items(snapshot({ posts: IRREGULAR })).find((i) => i.rule === 'cadencia-irregular');
+		expect(item?.propuesta).toMatch(/^Ya prometes un ritmo/);
+	});
+});
+
+describe('buscadores-sin-usar', () => {
+	it('reads as sentences: one full stop between parts, one at the end, and a singular for one title', () => {
+		const long = 'Un título que se pasa de los sesenta caracteres por bastante margen';
+		const s = snapshot({ posts: [post(0, { title: long }), ...POSTS.slice(1)] });
+		const evidencia = items(s).find((i) => i.rule === 'buscadores-sin-usar')?.evidencia ?? '';
+		expect(evidencia).not.toContain('..');
+		expect(evidencia).toMatch(/\.$/);
+		expect(evidencia).toContain('1 de tus títulos pasa de 60');
+	});
+});
+
+describe('the open channel and the About page', () => {
+	it('shows the About page to the model but never accepts a quote from it', () => {
+		const s = snapshot({ posts: POSTS });
+		const { input, haystack } = auditMessage(s, measure(s, Date.now()), [], []);
+		expect(input).toContain(ABOUT);
+		expect(haystack).not.toContain(ABOUT);
+	});
+
+	it('cannot file a finding under acerca: the About pass owns it', () => {
+		const schema = auditSchema() as unknown as {
+			schema: { properties: { hallazgos: { items: { properties: { dimension: { enum: string[] } } } } } };
+		};
+		const areas = schema.schema.properties.hallazgos.items.properties.dimension.enum;
+		expect(areas).not.toContain('acerca');
+		expect(areas).toContain('promesa');
 	});
 });

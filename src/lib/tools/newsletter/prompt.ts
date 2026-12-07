@@ -49,6 +49,8 @@ const GUARDRAILS = `## LO QUE NO HACES
   muestran aparte, y están calibrados contra publicaciones reales. Si tu hallazgo es "el
   botón no promete nada" y en esa lista ya hay algo sobre el botón, el tuyo sobra — y si le
   pones más gravedad que la que tiene ahí, estás contradiciendo una medición.
+- **No propones cambiar el texto de los botones de la portada.** Los pone Substack y el
+  autor no puede tocarlos; un arreglo imposible le hace dudar de todos los demás.
 - **No afirmas que algo es ilegal.** Este informe se manda solo, sin que nadie lo revise
   antes. Si una práctica va contra una norma o una recomendación de estilo, describe la
   práctica y el arreglo, y di que la recomendación existe — no dictes una conclusión
@@ -203,6 +205,15 @@ ${RUBRIC}
 - \`esfuerzo\`: minutos, tarde o semanas.`;
 }
 
+/**
+ * Every area but `acerca`: the About page has its own pass (`about.ts`), and
+ * MEASURED on three publications, an open channel allowed to file under it
+ * re-judged the About page anyway — twice the same criticism, once from each
+ * call. Together with keeping the About text out of the haystack, this closes
+ * the open channel to it in both ways it could get in.
+ */
+const OPEN_DIMENSIONS = Object.keys(DIMENSIONS).filter((d) => d !== 'acerca');
+
 export function auditSchema() {
 	return {
 		name: 'auditoria',
@@ -214,7 +225,7 @@ export function auditSchema() {
 			hallazgos: {
 				type: 'array',
 				items: strictObject({
-					dimension: { type: 'string', enum: Object.keys(DIMENSIONS) },
+					dimension: { type: 'string', enum: OPEN_DIMENSIONS },
 					severity: { type: 'string', enum: ['grave', 'medio', 'leve', 'oportunidad'] },
 					esfuerzo: { type: 'string', enum: ['minutos', 'tarde', 'semanas'] },
 					hecho: STRING,
@@ -257,6 +268,12 @@ export function auditMessage(
 	const titles = snapshot.posts
 		.map((p) => `- "${p.title}"${p.subtitle ? ` — ${p.subtitle}` : ''}`)
 		.join('\n');
+
+	// Context, not quotable: it is left out of the haystack, so a finding that
+	// quotes the About page cannot pass the lock. The About pass owns that page.
+	const aboutSection = `## SU «ACERCA DE» (contexto: lo juzga otra pasada, no hagas hallazgos sobre él)
+
+${snapshot.aboutRead ? snapshot.aboutText.trim().slice(0, ABOUT_CHARS) || '(vacío)' : '(no se ha podido leer)'}`;
 
 	// Los números, recortados. Un post de 8.000 palabras no aporta ocho veces más
 	// que uno de 1.000, y sin tope una publicación de ensayo largo desborda la
@@ -323,9 +340,7 @@ ${links.join('\n\n') || '(no se han podido leer)'}
 - Plan de pago: ${snapshot.paymentsEnabled ? `activado${snapshot.freeTrial ? ', con prueba gratis' : ''}` : 'no'}
 - Programa de referidos (los lectores ganan algo por traer a otros): ${snapshot.referralsEnabled ? 'sí' : 'no'}
 
-## SU «ACERCA DE» (contexto: lo juzga otra pasada, no hagas hallazgos sobre él)
-
-${snapshot.aboutRead ? snapshot.aboutText.trim().slice(0, ABOUT_CHARS) || '(vacío)' : '(no se ha podido leer)'}
+${aboutSection}
 
 ## MEDICIONES YA HECHAS (no las recalcules)
 
@@ -352,7 +367,7 @@ ${titles || '- (ninguno)'}`;
 	// los campos de la portada porque un hallazgo legítimo puede citar el subtítulo
 	// o la biografía, no solo el cuerpo de un número.
 	const haystack = [
-		input,
+		input.replace(aboutSection, ''),
 		snapshot.name,
 		snapshot.tagline,
 		snapshot.authorBio,

@@ -33,7 +33,7 @@ whole trap — see Language below.
 
 Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`, `src/lib/tools/newsletter/*` (rules and the About pass), `src/lib/archive-api.ts`,
 `src/lib/tools/actionable/*`, `src/lib/resources/*`, `src/lib/publication.ts`, `src/lib/gap.ts`, the `_preloads` parser and the archive walk with `fetch` mocked.
-**233 tests in 22 files** as of 7 December 2026 (the archive-API shape reader and the newsletter audit's rules and About pass joined); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
+**240 tests in 22 files** as of 7 December 2026 (the archive-API shape reader and the newsletter audit's rules and About pass joined); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
 
 **`pnpm eval:actionable` is not a test and must never become one.** It judges twenty
 real pages with a real model over the real internet: it costs money and minutes.
@@ -577,6 +577,22 @@ It entered three ways, and only where several sources agreed AND it can be judge
   other, and the rewrite goes in the mail. An empty About page is one measured finding, not
   five «falta».
 
+**Measured end to end with the model, 7 December 2026** (sotoplatero, kloshletter,
+honest-broker). The first reports were readable and contradicted themselves four ways, each
+fixed at its source and pinned by a test:
+
+- **The About page belongs to the About pass alone.** The open channel re-judged it anyway,
+  so it cannot file under `acerca` (`OPEN_DIMENSIONS`) and the About text it is shown is left
+  out of its haystack, so a quote from it fails the lock.
+- **The homepage buttons are Substack's.** A measured finding said so, and an open finding
+  in the same report proposed new button text. The guardrail now says it cannot be changed.
+- **The rewrite goes in the publication's language, NAMED from `pub.language`.** Told «the
+  publication's language» it came back Spanish half the time, because `voice.ts` says «todo
+  en español, sin una sola excepción»; naming it (`pasteLanguage`) in the schema description,
+  the input and an exception placed AFTER `STYLE` gave 4 of 4. The judgement stays Spanish.
+- **`cadencia-irregular` reads the promise first**: telling someone whose About says «Los
+  sábados» to «elige un día fijo» is advice they already took.
+
 **Not adopted, on purpose:** SEO fields, titles over 60 characters and the default subscribe
 button stay non-defects (only 1–2 sources ask for them, with no data; our calibration says
 everyone does them). Welcome-page headline texts are empty in 5 of 5 publications measured.
@@ -856,6 +872,11 @@ actually running them.
 
 **Run the tools after touching this file.** Type-checking passes either way; the failures are
 all 400s from the API.
+
+**A 401 with a key you just changed in `.env` is probably the OS, not the key.**
+`$env/dynamic/private` lets a variable set in the environment win over `.env`, so an old
+`OPENAI_API_KEY` set system-wide keeps being sent. The error masks the key but prints its
+last four characters: compare them with `.env` before suspecting anything else.
 
 **Never change the model.** It's `gpt-5.4-mini`, chosen by Damian after benchmarking eight.
 

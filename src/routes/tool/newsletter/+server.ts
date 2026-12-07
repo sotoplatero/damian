@@ -131,9 +131,9 @@ async function auditFor(url: string): Promise<Audit> {
 		snapshot.aboutRead
 			? askJson<AboutJudged>({
 					model: MODEL,
-					instructions: aboutPrompt(),
+					instructions: aboutPrompt(snapshot.language),
 					input: aboutInput(snapshot),
-					schema: aboutSchema(),
+					schema: aboutSchema(snapshot.language),
 					maxOutputTokens: ABOUT_OUTPUT,
 					tag: 'tool/newsletter/about'
 				}).catch((error) => {

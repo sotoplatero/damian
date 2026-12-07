@@ -140,6 +140,11 @@ const SUBSTACK_ORANGE = '#FF6719';
  * aquel (que se borran al compilar). Así no hay ciclo en tiempo de ejecución.
  */
 export const ABANDONED_DAYS = 45;
+
+/** Whether the tagline, the search description or the About page states a rhythm. */
+function promisesRhythm(snapshot: NewsletterSnapshot): boolean {
+	return statesFrequency(`${snapshot.tagline}\n${snapshot.metaDescription}\n${snapshot.aboutText}`);
+}
 /** Textos de botón que no prometen nada. */
 const GENERIC_CTA = ['suscribirse', 'suscríbete', 'subscribe', 'sign up', 'registrarse'];
 
@@ -251,11 +256,15 @@ export const RULES: Rule[] = [
 				: null
 	},
 	{
+		// The fix depends on whether a rhythm is already promised. MEASURED on
+		// sotoplatero: its About says «Los sábados envío…» and the first version
+		// told it to «elige un día fijo» — advice it had already taken. Then the
+		// gap is between the promise and the calendar, and that is what it says.
 		id: 'cadencia-irregular',
 		dimension: 'constancia',
 		severity: 'medio',
 		effort: 'tarde',
-		evaluate: ({ m }) =>
+		evaluate: ({ snapshot, m }) =>
 			m.posts >= 3 &&
 			m.daysSinceLast <= ABANDONED_DAYS &&
 			m.cadenceMaxDays >= m.cadenceMedianDays * 3 &&
@@ -263,7 +272,9 @@ export const RULES: Rule[] = [
 				? {
 						hecho: 'La cadencia es irregular: el lector no sabe cuándo esperarte.',
 						evidencia: `huecos de ${m.cadenceMinDays} a ${m.cadenceMaxDays} días, mediana ${m.cadenceMedianDays}`,
-						propuesta: `Elige un día fijo y escríbelo en el subtítulo (Settings → Publication details → Short description). Con tu ritmo actual, uno cada ${m.cadenceMedianDays} días es lo que ya estás cumpliendo. «Los martes» es una promesa que se puede cumplir; «cuando tenga algo» no.`
+						propuesta: promisesRhythm(snapshot)
+							? `Ya prometes un ritmo, en tu subtítulo o en tu «Acerca de»: lo que falla es el calendario. Con huecos de hasta ${m.cadenceMaxDays} días, o lo cumples o lo cambias por uno que sí cumplas; tu mediana real es uno cada ${m.cadenceMedianDays} días. Lo que no funciona es prometer uno y mandar otro.`
+							: `Elige un día fijo y escríbelo en el subtítulo (Settings → Publication details → Short description). Con tu ritmo actual, uno cada ${m.cadenceMedianDays} días es lo que ya estás cumpliendo. «Los martes» es una promesa que se puede cumplir; «cuando tenga algo» no.`
 					}
 				: null
 	},
@@ -357,7 +368,7 @@ export const RULES: Rule[] = [
 		evaluate: ({ snapshot, m }) =>
 			m.posts >= 3 &&
 			snapshot.aboutRead &&
-			!statesFrequency(`${snapshot.tagline}\n${snapshot.metaDescription}\n${snapshot.aboutText}`)
+			!promisesRhythm(snapshot)
 				? {
 						hecho: 'No dices en ningún sitio cada cuánto llegas.',
 						evidencia:
@@ -683,7 +694,9 @@ export const RULES: Rule[] = [
 			const extra: string[] = [];
 			if (m.titlesOverLimit) {
 				extra.push(
-					`${m.titlesOverLimit} de tus títulos pasan de ${TITLE_MAX} caracteres y Google los corta (el más largo mide ${m.longestTitle})`
+					m.titlesOverLimit === 1
+						? `1 de tus títulos pasa de ${TITLE_MAX} caracteres y Google lo corta (mide ${m.longestTitle})`
+						: `${m.titlesOverLimit} de tus títulos pasan de ${TITLE_MAX} caracteres y Google los corta (el más largo mide ${m.longestTitle})`
 				);
 			}
 			const conStop = snapshot.posts.filter((p) =>
@@ -701,10 +714,10 @@ export const RULES: Rule[] = [
 					: 'Hay posts sin título o descripción para buscadores.',
 				evidencia: [
 					sinSeo
-						? 'Ninguna de las 5 publicaciones medidas los usa, incluidas dos de las más leídas de España. Por eso está libre: es tráfico de Google que nadie recoge.'
+						? 'Ninguna de las 5 publicaciones medidas los usa, incluidas dos de las más leídas de España. Por eso está libre: es tráfico de Google que nadie recoge'
 						: `títulos ${m.seoTitlesFilled}/${m.posts}, descripciones ${m.seoDescriptionsFilled}/${m.posts}`,
 					...extra
-				].join('. '),
+				].join('. ') + '.',
 				propuesta:
 					`En cada post: ⋯ → Manage → SEO. Son dos campos aparte del título de verdad, así que el título del post no cambia: te quedas con los dos. El de buscadores por debajo de ${TITLE_MAX} caracteres y la descripción entre 150 y 160. Empieza por los tres que más interacción tienen, que son los que más tráfico dejan.` +
 					(m.slugsTooLong

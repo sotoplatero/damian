@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutFindings, usableRewrite, type AboutJudged, type AboutRewrite } from './about';
+import { aboutFindings, aboutPrompt, pasteLanguage, usableRewrite, type AboutJudged, type AboutRewrite } from './about';
 
 const ABOUT =
 	'Cada martes te mando una herramienta que he montado con IA en un negocio real. Soy Damian y llevo diez años programando.';
@@ -93,5 +93,21 @@ describe('usableRewrite', () => {
 		expect(usableRewrite({ ...REWRITE, cta: ' ' })).toBeNull();
 		expect(usableRewrite({ ...REWRITE, benefits: [] })).toBeNull();
 		expect(usableRewrite(null)).toBeNull();
+	});
+});
+
+describe('the language the author pastes in', () => {
+	it('names a declared language other than Spanish, and nothing for Spanish or the unknown', () => {
+		expect(pasteLanguage('en')).toBe('inglés');
+		expect(pasteLanguage('pt-BR')).toBe('portugués');
+		expect(pasteLanguage('es')).toBeNull();
+		expect(pasteLanguage('')).toBeNull();
+		expect(pasteLanguage('xx')).toBeNull();
+	});
+
+	it('puts the exception after the «todo en español» rule, so it is the last word', () => {
+		const prompt = aboutPrompt('en');
+		expect(prompt.lastIndexOf('va en inglés')).toBeGreaterThan(prompt.indexOf('Todo en español'));
+		expect(aboutPrompt('es')).not.toContain('EXCEPCIÓN');
 	});
 });

@@ -96,17 +96,18 @@ export type ReportInput = {
  * mark proof the page didn't show and the audit will not invent.
  */
 function renderRewrite(r: AboutRewrite): string {
-	return [
+	const body = [
 		`### ${clean(r.promise)}`,
 		clean(r.intro),
 		r.benefits.map((b) => `- ${clean(b)}`).join('\n'),
 		clean(r.proof),
 		clean(r.expectations),
-		`**${clean(r.cta)}**`,
-		`*${t.rewriteNote}*`
-	]
-		.filter(Boolean)
-		.join('\n\n');
+		`**${clean(r.cta)}**`
+	];
+	// The bracket sentence only when there are brackets: explaining a mark the
+	// page doesn't carry reads like a template nobody looked at.
+	const note = body.some((p) => p.includes('[')) ? `${t.rewriteNote} ${t.rewriteBrackets}` : t.rewriteNote;
+	return [...body, `*${note}*`].filter(Boolean).join('\n\n');
 }
 
 /** «3 hallazgos, 1 grave» — el recuento, que es un hecho y no un juicio. */

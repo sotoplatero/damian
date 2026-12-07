@@ -72,7 +72,26 @@ export type AboutJudged = {
 	rewrite: AboutRewrite;
 };
 
-export function aboutSchema(): JsonSchema {
+/**
+ * What the author PASTES goes in the page's own language; the judgement around
+ * it stays Spanish, because the report is. MEASURED, December 2026, on an
+ * English-language publication, three steps:
+ *   - told to rewrite «en español», it got its About page in Spanish, which its
+ *     author cannot paste;
+ *   - told «the publication's language» (prompt + this description, generic),
+ *     it came back English once and Spanish once: the model had to infer the
+ *     language and `voice.ts`' «todo en español» won the inference;
+ *   - so the language is NAMED, here and in the prompt and the input, from what
+ *     the publication declares (`pasteLanguage`).
+ */
+function pasteDescription(paste: string | null): string {
+	return paste
+		? `Escrito en ${paste}, el idioma de la publicación, NO en español: el autor lo va a pegar en su página.`
+		: 'El autor lo va a pegar en su página.';
+}
+
+export function aboutSchema(language = ''): JsonSchema {
+	const PASTE_LANGUAGE = pasteDescription(pasteLanguage(language));
 	const string = { type: 'string' };
 	return {
 		name: 'about_audit',
@@ -99,12 +118,13 @@ export function aboutSchema(): JsonSchema {
 									'Copia literal del Acerca de, en su idioma original, sin traducir ni corregir. Vacía si el estado es "falta".'
 							},
 							fact: string,
-							fix: string
+							fix: { type: 'string', description: PASTE_LANGUAGE }
 						}
 					}
 				},
 				rewrite: {
 					type: 'object',
+					description: PASTE_LANGUAGE,
 					additionalProperties: false,
 					required: ['promise', 'intro', 'benefits', 'proof', 'expectations', 'cta'],
 					properties: {
@@ -121,8 +141,52 @@ export function aboutSchema(): JsonSchema {
 	};
 }
 
-export function aboutPrompt(): string {
-	return `Eres editor de newsletters. Juzgas la página «Acerca de» de una newsletter de Substack y la reescribes en español.
+const LANGUAGE_NAMES: Record<string, string> = {
+	es: 'español',
+	en: 'inglés',
+	pt: 'portugués',
+	fr: 'francés',
+	de: 'alemán',
+	it: 'italiano',
+	ca: 'catalán'
+};
+
+/**
+ * The language the author pastes in, named in Spanish, or null when it is Spanish
+ * or unknown (then the general rule stands). Read from the language the
+ * publication DECLARES (`pub.language`), not guessed by the model.
+ *
+ * MEASURED, December 2026: the IDIOMA section and the schema descriptions were
+ * not enough. `voice.ts` says «todo en español, sin una sola excepción; si la
+ * página está en inglés, traduces», and an English publication still got its
+ * rewrite in Spanish. What worked is naming the language and placing the
+ * exception AFTER that rule, so it is the last word.
+ */
+export function pasteLanguage(code: string): string | null {
+	const name = LANGUAGE_NAMES[code.trim().toLowerCase().slice(0, 2)];
+	return name && name !== 'español' ? name : null;
+}
+
+export function aboutPrompt(language = ''): string {
+	const paste = pasteLanguage(language);
+	const exception = paste
+		? `
+
+## EXCEPCIÓN A «TODO EN ESPAÑOL»
+
+Esta publicación está escrita en ${paste}. Lo que el autor va a pegar en su página —cada
+\`fix\` y toda la reescritura— va en ${paste}, no en español. Es la única excepción a la regla
+de arriba: \`fact\` sigue en español, porque el informe es en español.`
+		: '';
+
+	return `Eres editor de newsletters. Juzgas la página «Acerca de» de una newsletter de Substack y la reescribes.
+
+## IDIOMA
+
+Tu juicio (\`fact\`) va en español, porque el informe es en español. Lo que el autor va a
+PEGAR en su página —cada \`fix\` y toda la reescritura— va en el idioma en que está escrita su
+publicación: si su Acerca de y sus títulos están en inglés, en inglés. Una reescritura que no
+puede pegar no le sirve de nada.
 
 ## LOS CINCO CRITERIOS
 
@@ -165,14 +229,17 @@ Conserva los hechos que aparecen; no inventes testimonios, cifras, frecuencia, e
 ni enlaces. Donde falte una prueba, escribe [añade aquí…] y di qué va ahí.
 
 - promise: la promesa, una frase que se entiende sola.
-- intro: presenta al autor sin convertirlo en currículum.
+- intro: quién escribe y por qué le importa esto, en una o dos frases. SIN credenciales: los
+  libros, los cargos, los años y las cifras van en proof, no aquí.
 - benefits: lo que se lleva el lector; cada uno empieza por un verbo o un resultado.
-- proof: solo evidencia real del material.
+- proof: solo evidencia real del material. Un dato que ya ha salido en intro no se repite.
+  Copia los hechos tal cual: no completes una abreviatura que no entiendas, porque «Product
+  Mgmt. en Berkeley» es un curso y «product manager en Berkeley» es un cargo que no tiene.
 - expectations: formato y frecuencia, solo si aparecen en el material. Si no, [añade aquí…].
   Si hay plan de pago, qué recibe quien no paga y qué quien paga, por separado.
 - cta: por qué suscribirse, no solo «suscríbete».
 
-${STYLE}`;
+${STYLE}${exception}`;
 }
 
 /** Recent titles help the rewrite say what actually arrives. */
@@ -188,6 +255,7 @@ export function aboutInput(snapshot: NewsletterSnapshot): string {
 		.slice(0, TITLES_FOR_CONTEXT)
 		.map((p) => `- ${p.title}${p.subtitle ? ` — ${p.subtitle}` : ''}`)
 		.join('\n');
+	const paste = pasteLanguage(snapshot.language);
 
 	return `## EL ACERCA DE (lo que juzgas)
 
@@ -202,7 +270,7 @@ ${snapshot.aboutText.trim() || '(vacío: el autor no ha escrito ninguno)'}
 - Plan de pago: ${snapshot.paymentsEnabled ? 'sí' : 'no'}
 
 Últimos títulos:
-${titles || '- (ninguno)'}`;
+${titles || '- (ninguno)'}${paste ? `\n\nIDIOMA DE LO QUE VA A PEGAR (cada fix y la reescritura): ${paste}.` : ''}`;
 }
 
 const STATUSES = new Set<string>(['bien', 'flojo', 'falta']);
