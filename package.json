@@ -34,6 +34,8 @@
 		]
 	},
 	"dependencies": {
+		"@resvg/resvg-wasm": "2.4.0",
+		"@shuding/opentype.js": "1.4.0-beta.0",
 		"@vercel/og": "^0.11.1",
 		"daisyui": "^5.1.29",
 		"lucide-svelte": "^0.545.0",

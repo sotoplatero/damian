@@ -92,7 +92,25 @@ export const LIMITS = {
 	 * anybody with one real answer needs, and few enough that flooding it takes
 	 * deliberate effort.
 	 */
-	gap: { max: 5, windowMs: DAY_MS }
+	gap: { max: 5, windowMs: DAY_MS },
+
+	/**
+	 * An ask to `/tool/scene`: TWO designs side by side, each a vision call (two
+	 * when it is looked at again), and the same again for every «otras dos». Its
+	 * own counter rather than `toolPreview`'s fifteen, because asking for more
+	 * versions of one text a few times would spend a third of that on it.
+	 */
+	sceneDesign: { max: 30, windowMs: DAY_MS },
+
+	/**
+	 * A scene rendered to PNG (`/tool/scene/image.png`). No model and no mail, but
+	 * each one is an SVG render plus a photo fetched from Pexels' image host.
+	 * The page shows the SVG and only a download or a copy asks for the PNG, so
+	 * a design costs none of these until somebody takes it; this covers several
+	 * takes of every design `sceneDesign` allows, and it does not cover using
+	 * this site as an image server.
+	 */
+	sceneImage: { max: 120, windowMs: DAY_MS }
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

@@ -19,6 +19,11 @@ const CODE_KEYS: Record<string, string> = {
 	invalid_email: 'errorInvalidEmail',
 	/** The gap on the board: too short to be an answer, or too long to be a note. */
 	gap_length: 'errorLength',
+	/** The scene's text: too short to compose, or too long to fit an image. */
+	text_length: 'errorLength',
+	/** Pexels answered and nothing matched, or it did not answer at all. */
+	no_photos: 'errorNoPhotos',
+	photos_unavailable: 'errorPhotosUnavailable',
 	incomplete_form: 'errorIncompleteForm',
 	not_convertible: 'errorNotConvertible',
 	bad_spec: 'errorBadSpec',

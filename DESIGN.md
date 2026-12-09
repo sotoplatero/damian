@@ -393,7 +393,7 @@ the same endpoint as the wanted block. **A gem must work, not wink.**
 
 ### Do:
 - **Do** start every non-home page with `.screen-center` → `.prose` h1 (one marked phrase) →
-  one lead → the frame → a muted note.
+  one lead → the frame → a muted note. The one exception is `/tool/scene`'s wall (below).
 - **Do** set a tool page that sells itself as a POSTER, not a column (`poster: true` from
   its `+page.ts`; `/tool/archive` first): the mango hero holds its form (`.tool-title`, no
   marked phrase on mango), the pitch runs as home bands under it (`ToolPitch`: band titles
@@ -415,7 +415,30 @@ the same endpoint as the wanted block. **A gem must work, not wink.**
 - **Don't** add an animation that loops, or an entrance below the fold.
 - **Don't** raise the hero past 8.5rem.
 
-## Deviation on record
+## Deviation on record: the wall (`/tool/scene`)
+
+`/tool/scene` does not open with `.screen-center` → `.prose`. Its entry is **the wall**
+(8 December 2026, Damian chose it over a contact sheet and a ledger): a full-bleed ink band
+under the header, cut by a mango band that carries the h1, one short lead and the field —
+no note under it (Damian took it out) — with a strip of real posters above and a second strip below. The proof of an image tool is
+the images, and a paragraph describing them is the thing this page cannot afford.
+
+- **The posters are real outputs of the tool**, not comps: 9 WebP files in
+  `static/scene-wall/` (720×900, q78, about 340 KB together), each with a `.webp.json`
+  recording that. Replacing one is dropping a new file in and editing `WALL` in the page.
+  Never put an invented or generated-for-the-page poster there: the wall says «this is
+  what you get».
+- **The form stays in the first viewport at every size.** The strips are clipped
+  (`contain: size`, fixed rows) so a tall poster can never push the field down.
+- **The field is a chat box**: `TextareaForm inset` puts the button inside the frame at
+  the field's bottom right, and the field grows with the text (`field-sizing`) instead of
+  carrying a resize handle under the button. Still the ink frame; only the button moved.
+- The mango band is a FIELD here, as everywhere: ink on it, never mango as text, and never
+  `.muted` grey (grey on mango is a smudge).
+- The h1 uses the tool-headline size clamp, scaled by the viewport height as well, so the
+  band fits a short laptop screen.
+
+## Deviation on record: the contract
 
 The direction contract (THESIS / OWN-WORLD / STORY / FIRST VIEWPORT / FORM / FINISH) is a
 comment at the top of `src/routes/+layout.svelte`, **not in the built HTML.** Svelte strips

@@ -31,9 +31,9 @@ to: `src/lib/paraglide/` was written by a Vite plugin and gitignored, so a clean
 reported errors that weren't real. **Paraglide was removed in August 2026** and with it that
 whole trap — see Language below.
 
-Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`, `src/lib/tools/newsletter/*` (rules and the About pass), `src/lib/archive-api.ts`,
+Tests cover the pure modules only — `src/lib/authors/*`, `src/lib/tools/archive/*`, `src/lib/tools/scene/*`, `src/lib/tools/newsletter/*` (rules and the About pass), `src/lib/archive-api.ts`,
 `src/lib/tools/actionable/*`, `src/lib/resources/*`, `src/lib/publication.ts`, `src/lib/gap.ts`, the `_preloads` parser and the archive walk with `fetch` mocked.
-**240 tests in 22 files** as of 7 December 2026 (the archive-API shape reader and the newsletter audit's rules and About pass joined); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
+**277 tests in 25 files** as of 8 December 2026 (the archive-API shape reader, the newsletter audit's rules and About pass, and `/tool/scene`'s SVG checks, direction picker and Pexels reader joined); there are no component tests, because the DOM adds nothing here and would drag in jsdom for nothing.
 
 **`pnpm eval:actionable` is not a test and must never become one.** It judges twenty
 real pages with a real model over the real internet: it costs money and minutes.
@@ -141,6 +141,7 @@ Every tool under `src/routes/tool/*` is reachable by URL; only the ones in
 | `repurpose` | Listed. Built on the site theme. |
 | `newsletter` | **Listed** since December 2026, as «Audita tu newsletter entera». Audits a whole Substack from what it shows publicly: homepage, About page (judged and rewritten), the latest issues. Absorbed `substack-about`, whose addresses 308 here. See below. |
 | Cartel | **Listed, and not in this repo.** A sentence in, an image out. It is its own Next app (`projects/imaginer`, `github.com/sotoplatero/imaginer`) at `cartel.damiansoto.me`, so its `href` in the list is absolute — the only one. Asks for no address. `CommandPalette` navigates to an absolute `href` with `location`, because `goto` refuses another origin. |
+| `scene` | **Live by URL, unlisted** (December 2026: Damian keeps it off the home page while the designs are worked on). A sentence in, the sentence composed over a Pexels photo out. Asks for no address. Listing it is one object in `tools/list.ts`. See below. |
 
 `lyra`, `uuid-generator` and `character-counter` were removed; `postcard` in October 2026
 (see the note after `/tool/newsletter`); `7-frameworks` and `places-evaluator` the same month.
@@ -539,6 +540,181 @@ and enumerates ten rules. A label changes when the page isn't what you thought. 
 changes because the judgment disagreed with you. Measuring coverage against a target
 until the target is hit is the exact mistake `/tool/newsletter` already made.
 
+**`/tool/scene`** takes a sentence and returns an image DESIGNED for it: the model reads the
+text, finds candidate photos on Pexels, LOOKS at them, chooses one and draws the whole piece as
+an SVG it writes by hand. Cartel (the other image tool) is typography alone and lives in its own
+app; this one is in this repo and its whole point is the photo.
+
+**There are no templates, and that is Damian's decision, not a style.** Three rounds came first
+and he rejected all three: one fixed layout, then four (`cartel`/`partido`/`marco`/`bloque`) —
+«un desastre» — then a free schema of boxes (a photo box, fields of colour, text blocks) —
+«básico y sin arte». **The third is the lesson: a schema of boxes IS a template, one level
+down.** Whatever the model decided, every image came out as a photo in a rectangle next to a
+block of text, because that was all the schema could say. Don't bring back a layout, a theme, a
+list of designs to pick from, or a structured design format.
+
+**The taste rule is also Damian's: a STRONG photo — hard contrast, odd, out of place — and
+never a pretty landscape.** Written once (`TASTE` in `src/lib/tools/scene/prompt.ts`), used by
+every call.
+
+- **Read → search → design → check → look** (`src/routes/tool/scene/+server.ts`). READ is text
+  only (`gpt-6-luna`): the story, the picture that tells it sideways, **one** search, the
+  canvas. SEARCH keeps the first six photos of that one Pexels search (it was three searches of
+  three; Damian asked for one, for time). DESIGN sends those six as images (640px,
+  `detail: low`) to `gpt-6.2-sol` at `effort: medium`, which returns the
+  photo it chose, what it sees in it (`mirada`), three conceptually different `opciones`, the
+  `idea`, and the SVG. CHECK is `svgProblems`. LOOK runs **only when CHECK found something**
+  (Damian chose time over a second look at every design): the SVG is rendered and shown back to
+  the model at `effort: low` with the problems, and it redraws it.
+- **What the design is about, in Damian's words (8 December 2026): art made with the letters**
+  — each letter, alignment, letter and line spacing, shapes, signs, perspective — **and the
+  photo is one more element**: the model never GENERATES an image, but the photo can be
+  transparent, repeated, deformed, masked, textured. **He was explicit that this is «una guía,
+  no un patrón»**: the prompt gives culture, medium and standard and leaves the decisions to
+  the model. Two readings of his words already went wrong: one SVG prompt forbade treating the
+  photo (every photo came out as a dead rectangle beside the type), and one listed the
+  possibilities as a menu. Write possibilities as possibilities.
+- **Two designs per ask, in two of FOUR DIRECTIONS** (`DIRECTIONS` in `prompt.ts`): the letter
+  is the drawing, the letter inside the photo, full colour and geometry, letters that move.
+  There were six; «una idea, un objeto» and «sistema y silencio» came out flat in the test and
+  again in the tool, and with two drawn from six 60 % of asks carried one of them, so Damian
+  took them out the same day. Damian, 8 December 2026, after a contact sheet of the
+  same three texts in all six (a temporary dev route, deleted): «Entra» for all six, and «cada
+  generación muestra dos diseños». The two share the reading and the candidate photos and run
+  in parallel. `pickDirections`: a new ask takes
+  any two, «Otras dos» takes two not on screen. A
+  redesign sends back the candidate `photos`, so it never searches again. MEASURED in that
+  contact sheet: **a direction changes the look, not the idea** — within one text all six
+  chose the same photo and the same conceit, because the idea is settled by the reading and
+  the one search before the direction enters. «Idea» and «sistema» came out the flattest.
+- **A default in the prompt becomes every design.** Damian, 8 December: «todos los carteles
+  generan letras blancas sobre fondo oscuro y la imagen siempre sale recortada». Two lines did
+  it: the colour rule said «negro y blanco, más un acento como mucho», and the example of the
+  photo element carried `preserveAspectRatio="xMidYMid slice"`, which crops to fill a box. The
+  model copied both, every time. The prompt now says the ground is chosen from zero each time
+  (paper, a full colour, the photo, or black for a reason), and that `meet` shows the photo
+  whole, `slice` crops it and `none` deforms it, none of them the default. «Dark ground, light
+  letters by habit» and «the photo in a cropped rectangle beside the text» are on its list of
+  template giveaways. Taste still pulls toward dark photos (Damian's rule), so expect some.
+- **Composition and movement** are in the prompt as the craft of named designers — the
+  diagonal (Lissitzky, Rodchenko, Klutsis), stepped rhythm (Weingart), brutal scale and type
+  off the edge (Scher), tight against loose (Lubalin), interval and grid (Müller-Brockmann),
+  working emptiness — plus SUPPORTING ELEMENTS (bars, arcs, rules, arrows, marks, giant
+  punctuation) that are **drawn as shapes, never written as `<text>`**: every `<text>` counts
+  as the visitor's words.
+- **The SVG is free**: clip paths and masks, filters (two inks, threshold, grain), blend modes,
+  transforms, free paths, the photo as many times as wanted. The prompt forbids only what
+  reaches outside the picture or that the renderer can't draw: `<style>`, classes,
+  `<foreignObject>`, `<textPath>`, `<tspan>`, other images, other fonts. The photo is
+  `<image href="foto">`; the renderer swaps it in. Font attributes inherit from `<g>`, so a word
+  set letter by letter does not repeat them on every letter.
+- **The prompt names designers to teach the CRAFT, not a look**, and lists what a template
+  does, not what a design should be. **A list of moves becomes a menu and a rule can BE the
+  template**: the box version's hierarchy rule («the memorable words huge, the rest small»)
+  produced six designs out of six as a small mono lead-in plus a huge phrase, on two models.
+- **Rendering** (`src/lib/server/scene-render.ts`): resvg (`@resvg/resvg-wasm`) can't be given
+  font files in this build, so every `<text>` is laid out with opentype.js
+  (`@shuding/opentype.js`, real advance widths, kerning, letter-spacing) and replaced by the
+  `<path>` of its glyphs, keeping fill, transform, opacity and blend mode — a line inside a
+  `<clipPath>` becomes a path inside it. **Both packages came with `@vercel/og` and were added as
+  direct dependencies at the versions the lockfile already had**; the wasm and the TTFs are
+  imported `?inline`, which is why `vite.config.ts` has `assetsInclude: ['**/*.wasm']`.
+  Outlines also ended the ligature holes satori left («newsletter» with a gap after `tt`).
+- **Safety** (`cleanSvg` in `design.ts`): no scripts, styles, handlers or links; an `href` is
+  `foto` or one of the drawing's own `#ids`, a `url()` only an `#id`; the canvas size is forced
+  to the format's.
+- **The visitor's words are never rewritten.** The letters of every `<text>`, read in order
+  and without the signature, must be the text's letters, each once (`keepsText`). Capitals are
+  a liberty and **spaces don't count**: a design that sets letters one by one draws the gap
+  between words as distance. The reviewed SVG is kept if its letters are right and it fits in
+  an address, else the first one, else `plainSvg` (photo, ink band, the text that fits) — wrong
+  words are never drawn. `svgProblems` also names type under 2.2 % of the width, a line off the
+  canvas, **two pieces of text on top of each other**, and **lines that read in the wrong order
+  on the picture** (`readingOrder`). The overlap check exists because a «400» landed on «leen»
+  and the model's look at its own proof did not see it; the order check because `keepsText`
+  reads the `<text>` elements in the document, and a design drew «mejora,» ABOVE «Lo que no se
+  mide no» with the elements in the right order. The rule: going down, or right on the same
+  row, reads on; going UP only reads on when the line starts right of where the previous one
+  ends (a new column, letters that climb). All of it is measured with the real fonts **where
+  the line lands on the canvas**: every transform around a `<text>` is composed into one
+  matrix (`readTransform`), so `translate` and `scale` are followed and the size checked is the
+  size drawn. Turned, skewed or flipped lines, and lines inside a clip path, are skipped.
+  MEASURED on the 22 saved designs of 8 December: about half the transforms around type were
+  `translate`/`scale` alone (skipping every transformed line left «letra que se mueve» with
+  nothing measured), and none of the 22 drew a false alarm.
+- **ONE CANVAS: 4:5, 1080×1350** (`SCENE_FORMAT` in the endpoint). Damian took the format
+  picker out on 8 December 2026 and asked which shape to start with: 4:5 is the tallest the
+  LinkedIn and Instagram feeds show uncropped on a phone. The reading step no longer chooses a
+  format either. A format change used to be a whole new design of a minute, which read as «it
+  only changes the size». `FORMATS` keeps the other three for the day one comes back.
+- **The entry is a wall of real posters, not the tool-page header** (Damian, 8 December
+  2026): ink strips of posters above and below a mango band with the headline, the field
+  in a chat box (the button inside the field, bottom right: `TextareaForm inset`). No note
+  under the field: Damian took it out, Pexels credit included. The posters are REAL outputs of this tool, in `static/scene-wall/` (each
+  with a `.webp.json` saying so) and listed in `WALL` in the page; replacing one is a file
+  and a line. Never put an invented poster there. The field stays on the first screen at
+  every size — that, and the rest of the deviation, is written down in DESIGN.md.
+- **The result leaves the 46rem reading column** — two 4:5 images in it came out about 22rem
+  wide. Its width is computed in CSS (`--col` in the page): the smaller of half the screen and
+  what fits the screen's HEIGHT, so the pair is seen whole without scrolling (measured at
+  1440×900-class screens: 556×695 each, buttons ending above the fold). The bar (back link
+  left, «Otras dos» right), the two images and their buttons share the same edges. **Copiar
+  and Descargar sit UNDER each image**, one control in two halves the image's width; they were
+  above it only so they stayed put while the canvas changed height, which no longer happens.
+- **The page shows the two SVGs; the PNG is only made on Descargar and Copiar** (Damian,
+  8 December: «lo que se muestra en la web es el html»). The endpoint returns `svg` from
+  `browserSvg`: the letters already outlined (the same paths the PNG is drawn from, so screen
+  and file cannot disagree and the page loads no fonts), the photo as Pexels' own address at
+  1600px, and **every id prefixed**, because the SVG goes straight into the page with
+  `{@html}` and a model's `id="c"` must not meet one of the page's. It is the server's own
+  output after `cleanSvg`, shown only to whoever asked for it. The PNG
+  (`/tool/scene/image.png?d=<token>`, about 1 s) runs only when somebody takes the image;
+  Copiar hands `ClipboardItem` the fetch as a promise, which keeps the click's gesture alive
+  while it renders. The design (format, photo address, SVG) travels sealed in the address
+  (`sealDesign`, on the shared `src/lib/server/seal.ts` that `actionable-link.ts` also uses), so
+  nothing is stored and a hand-written SVG is refused before anything is fetched; `cleanSvg`
+  runs again when it is opened. The photo host is checked twice (`readSealedDesign`,
+  `photoDataUri`). **No notes with the images**: Damian took out the story, idea and credit
+  notes («eso no te lo pedí»), and before that the photo switcher. **Pexels is credited
+  nowhere on the page since 8 December 2026** (the form note went too); its API guidelines
+  ask for a visible link to Pexels, so that is an open question for Damian, not a decision.
+- **Limits**: `sceneDesign` (30/day per IP — every ask is two designs, each a vision call, two
+  when it is looked at again) and
+  `sceneImage` (120/day: only downloads and copies render).
+- **No email gate**: there is no second half to hold back.
+- **`PEXELS_API_KEY`** (free, 200 requests/hour, one per image). Without it the endpoint
+  answers `photos_unavailable`. The client is `src/lib/server/pexels.ts`.
+- The image's typefaces are its own, not the site's, in `src/lib/fonts/postcard/`: Space
+  Grotesk 400/500/700, Instrument Serif 400 and italic, JetBrains Mono 400/500, and since
+  8 December (Damian chose «3–4 expressive ones») Anton, Archivo Black, Abril Fatface and
+  Permanent Marker — a condensed grotesque, a heavy wide one, a fat Didone, a marker hand. All
+  free, from `github.com/google/fonts`, licences in `licenses/`; every Spanish character checked
+  in all four. The prompt carries each one's measured widths.
+- **resvg's wasm can be started once per process**, so its start-up promise lives on
+  `globalThis`: the dev server reloads `scene-render.ts` on every edit while resvg stays loaded,
+  and every render after a hot reload failed with «Already initialized» until it did.
+
+**Measured 8 December 2026, looking at every PNG.** SVG prototype, two texts: sol at `low` drew
+a good idea timidly (842 output tokens, one text size); sol at `medium` drew real ideas (a red
+thread out of the photo and round the last line; the cinema photo cut into a projector beam on
+one spectator); `gpt-6.2-astra` was slower (43–47 s), four times the price and no better. With
+the look at every proof a whole image took 82–94 s; with the look only on problems and the
+seven faces, three texts took **57–69 s**, of which 15–19 s were connect retries on this
+machine (read is 4–5 s without them), design 40–52 s, PNG about 1 s. SVGs run 1.4–2.5k
+characters; `SVG_MAX` is 16k and the sealed token is capped at 12k so the address stays under
+what Vercel accepts. «Otras dos» skips read and search but still designs and looks.
+
+**Measured again the same day, with the whole brief and one search, through the endpoint**:
+`medium` took 55–66 s an image (design 36–51 s, read 3–5 s); `low` took **20–49 s**. Low went
+in for speed and came back out once two designs ran side by side: its effort varied, some
+designs were drawn in 8–12 s as 1.1–1.7k characters of SVG, and Damian called that pair «una
+mierda». At `medium` with four directions, three texts at once (six designs in flight) took
+72–88 s an ask, designs of 2.1–5k characters, none of them flat. One ask alone is about a
+minute, and the page says so.
+On
+this Windows machine the connection to OpenAI and Pexels sometimes times out: `openai.ts`
+tries three times when the request never got there, the photo fetch twice.
+
 **`/tool/newsletter`** audits a whole Substack from what it shows publicly. **Listed since
 December 2026**, when it absorbed the About tool (`/tool/substack-about`, which now 308s here,
 page and API both, so old skill installs keep working).
@@ -878,7 +1054,20 @@ all 400s from the API.
 `OPENAI_API_KEY` set system-wide keeps being sent. The error masks the key but prints its
 last four characters: compare them with `.env` before suspecting anything else.
 
-**Never change the model.** It's `gpt-5.4-mini`, chosen by Damian after benchmarking eight.
+The stale one on this machine ended `Z10A` and sat at the SYSTEM level; it was deleted on
+8 December 2026, but a terminal or editor opened before that still carries it until restarted.
+
+**The model is fitted to the job, and never picked from memory.** The existing tools run
+`gpt-5.4-mini`, chosen by Damian in July 2026 after benchmarking eight. Since 7 December 2026
+his rule is: study OpenAI's current catalogue and use the model that fits what the call has to
+do, and say why next to the constant. `/tool/scene` is the first to follow it: `gpt-6-luna` to read
+the text (measured against `gpt-5.4-mini`) and `gpt-6.2-sol` with
+eyes to design the SVG (`effort: medium`; `low` was tried and its effort varied too much) and to look at its own render (`effort: low`),
+measured against sol at low and against `gpt-6.2-astra` (the look only runs when there are
+measured problems); the readings are next to `READ_MODEL`
+and `DESIGN_MODEL`. The client takes `images` (by URL or a `data:` URL, sent in the same user
+message as the input) and `effort` (`reasoning.effort`; set it only with a measurement beside
+it).
 
 ### Rate limits
 

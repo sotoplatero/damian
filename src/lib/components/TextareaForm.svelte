@@ -1,31 +1,36 @@
 <script lang="ts">
 	/**
-	 * Campo de varias líneas con el botón debajo. El hermano de `InlineForm`.
+	 * A multi-line field with its button. `InlineForm`'s sibling.
 	 *
-	 * Existe porque `InlineForm` es campo y botón EN LA MISMA LÍNEA, y eso solo
-	 * funciona con una URL o un correo. Cuando lo que se pide es una idea escrita,
-	 * hace falta sitio para escribirla y el botón no cabe al lado. No se le añadió
-	 * un `multiline` a `InlineForm` porque lo usan cuatro formularios y dejaría su
-	 * nombre y su comentario mintiendo.
+	 * It exists because `InlineForm` is field and button ON ONE LINE, which only
+	 * works for a URL or an address. A written idea needs room, so by default the
+	 * button goes under it. `InlineForm` got no `multiline` flag because four forms
+	 * use it and it would leave its name and its comment lying.
 	 *
-	 * En un textarea el Enter tiene que hacer salto de línea, así que se envía con
-	 * Ctrl+Enter (o Cmd+Enter en Mac) y con el botón. Se avisa debajo, porque un
-	 * atajo que no se ve no existe.
+	 * In a textarea Enter has to make a new line, so it submits with Ctrl+Enter
+	 * (Cmd+Enter on a Mac) and with the button. The note under it says so, because
+	 * a shortcut nobody can see does not exist.
 	 */
 	let {
 		value = $bindable(''),
 		placeholder = '',
-		/** Texto del botón en reposo. */
+		/** The button's text at rest. */
 		label,
-		/** Texto del botón mientras trabaja. */
+		/** The button's text while it works. */
 		busyLabel = label,
 		busy = false,
-		/** Mínimo de caracteres para poder enviar. El mismo que valida el servidor. */
+		/** Fewest characters that can be sent. The same the server checks. */
 		minLength = 0,
 		maxLength,
 		rows = 5,
-		/** La nota de debajo: el atajo, o lo que falte por escribir. */
+		/** The note under it: the shortcut, or what is still missing. */
 		hint = '',
+		/**
+		 * The button INSIDE the field, bottom right, the way a chat box carries it
+		 * (`/tool/scene`, Damian, 8 December 2026). The default stacks the button
+		 * under the field.
+		 */
+		inset = false,
 		/**
 		 * The field's accessible name. A placeholder is not one — it is an example,
 		 * and it vanishes as soon as anybody types.
@@ -42,6 +47,7 @@
 		maxLength?: number;
 		rows?: number;
 		hint?: string;
+		inset?: boolean;
 		fieldLabel?: string;
 		onsubmit: () => void;
 	} = $props();
@@ -76,7 +82,7 @@
 	`required` + `minlength` let the browser stop a short submit and say why.
 -->
 <form bind:this={form} onsubmit={handle}>
-	<div class="frame frame-stack">
+	<div class="frame" class:frame-stack={!inset} class:frame-inset={inset}>
 		<textarea
 			bind:value
 			{placeholder}

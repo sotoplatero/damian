@@ -497,6 +497,31 @@ html {
 	cursor: progress;
 	opacity: 0.8;
 }
+/*
+ * The chat-box variant (`TextareaForm inset`): still the ink frame, but the
+ * button sits inside the field at its bottom right. The field keeps a bottom
+ * padding the button's height, so no line of text ever runs under it, and it
+ * grows with what is typed (`field-sizing`) instead of a resize handle, which
+ * would sit right under the button.
+ */
+.frame-inset {
+	position: relative;
+}
+.frame-inset .frame-area {
+	min-height: 0;
+	max-height: 16rem;
+	padding-bottom: 4.25rem;
+	resize: none;
+	field-sizing: content;
+}
+.frame-inset .frame-button {
+	position: absolute;
+	right: calc(4px + 0.625rem);
+	bottom: calc(4px + 0.625rem);
+	width: auto;
+	min-height: 2.75rem;
+	padding: 0 1.15rem;
+}
 
 /*
  * DaisyUI's own fields, still used by hand-rolled forms on tool pages, brought
